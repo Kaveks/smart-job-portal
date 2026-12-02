@@ -2,7 +2,6 @@
 package com.kaveks.jobservice.specification;
 
 import com.kaveks.commonlib.domain.job.ExperienceLevel;
-import com.kaveks.commonlib.domain.job.JobCategory;
 import com.kaveks.commonlib.domain.job.JobStatus;
 import com.kaveks.commonlib.domain.job.WorkMode;
 import com.kaveks.jobservice.model.Job;
@@ -29,7 +28,7 @@ public final class JobSpecification {
 
     public static Specification<Job> searchJobs(
             String keyword,
-            JobCategory category,
+            Long categoryId,
             ExperienceLevel experienceLevel,
             WorkMode workMode,
             String city,
@@ -67,9 +66,9 @@ public final class JobSpecification {
             }
 
             // Category
-            if (category != null) {
+            if (categoryId != null) {
                 predicates.add(
-                        cb.equal(root.get("category"), category)
+                        cb.equal(root.get("category").get("id"), categoryId)
                 );
             }
 

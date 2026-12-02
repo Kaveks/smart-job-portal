@@ -1,15 +1,17 @@
 package com.kaveks.jobservice.service.impl;
 
 import com.kaveks.commonlib.domain.job.ExperienceLevel;
-import com.kaveks.commonlib.domain.job.JobCategory;
 import com.kaveks.commonlib.domain.job.JobStatus;
 import com.kaveks.commonlib.domain.job.WorkMode;
 import com.kaveks.commonlib.dto.job.JobRequest;
 import com.kaveks.commonlib.dto.job.JobResponse;
 import com.kaveks.commonlib.dto.job.JobUpdateRequest;
+import com.kaveks.commonweb.exception.DuplicateJobException;
 import com.kaveks.jobservice.config.clients.CompanyServiceClient;
 import com.kaveks.jobservice.mapper.JobMapper;
 import com.kaveks.jobservice.model.Job;
+import com.kaveks.jobservice.model.JobCategory;
+import com.kaveks.jobservice.repository.JobCategoryRepository;
 import com.kaveks.jobservice.repository.JobRepository;
 import com.kaveks.jobservice.service.JobService;
 import com.kaveks.jobservice.specification.JobSpecification;
@@ -24,7 +26,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.concurrent.Callable;
+import java.util.Locale;
 
 
 @Service
@@ -34,9 +36,9 @@ public class JobServiceImpl implements JobService {
     private final JobRepository jobRepository;
     private final JobMapper jobMapper;
     private final CompanyServiceClient companyServiceClient;
+    private final JobCategoryRepository jobCategoryRepository;
 
     @Override
-    @Transactional
     public JobResponse createJob(String accessToken, JobRequest request) {
 
         // Verify that the authenticated employer owns the company.
@@ -46,10 +48,19 @@ public class JobServiceImpl implements JobService {
         );
 
         // Verify that the company is eligible to publish jobs.
-        companyServiceClient.verifyCompanyEligibility(request.companyId(),accessToken);
+        companyServiceClient.verifyCompanyEligibility(
+                request.companyId(),
+                accessToken
+        );
+
+        // Resolve the active category.
+        JobCategory category = findActiveCategory(request.categoryId());
+
+        // Prevent duplicate job creation for the same company.
+        validateDuplicateJob(request, category);
 
         // Map the request into a Job entity.
-        Job job = jobMapper.toJobEntity(request);
+        Job job = jobMapper.toJobEntity(request, category);
 
         // New jobs start as DRAFT.
         job.setStatus(JobStatus.DRAFT);
@@ -79,14 +90,14 @@ public class JobServiceImpl implements JobService {
     @Override
     @Transactional(readOnly = true)
     public Page<JobResponse> listJobs(
-            JobCategory category,
+            Long categoryId,
             Pageable pageable
     ) {
-        Page<Job> jobs = category == null
+        Page<Job> jobs = categoryId == null
                 ? jobRepository.findByStatus(JobStatus.OPEN, pageable)
-                : jobRepository.findByStatusAndCategory(
+                : jobRepository.findByStatusAndCategory_Id(
                 JobStatus.OPEN,
-                category,
+                categoryId,
                 pageable
         );
 
@@ -98,7 +109,7 @@ public class JobServiceImpl implements JobService {
     @Transactional(readOnly = true)
     public Page<JobResponse> searchJobs(
             String keyword,
-            JobCategory category,
+            Long categoryId,
             ExperienceLevel experienceLevel,
             WorkMode workMode,
             String city,
@@ -111,7 +122,7 @@ public class JobServiceImpl implements JobService {
         return jobRepository.findAll(
                         JobSpecification.searchJobs(
                                 keyword,
-                                category,
+                                categoryId,
                                 experienceLevel,
                                 workMode,
                                 city,
@@ -162,7 +173,6 @@ public class JobServiceImpl implements JobService {
 
 
     @Override
-    @Transactional
     public JobResponse updateJob(
             Long id,
             String accessToken,
@@ -177,9 +187,13 @@ public class JobServiceImpl implements JobService {
                 job.getCompanyId(),
                 accessToken
         );
+        // fetch category
+        JobCategory category = request.categoryId() != null
+                ? findActiveCategory(request.categoryId())
+                : job.getCategory();
 
         // Update editable job fields without changing companyId or status.
-        jobMapper.updateJob(job, request);
+        jobMapper.updateJob(job, request,category);
 
         // Persist and return the updated job.
         Job updatedJob = jobRepository.save(job);
@@ -188,7 +202,6 @@ public class JobServiceImpl implements JobService {
     }
 
     @Override
-    @Transactional
     public void deleteJob(Long id, String accessToken) {
         // Find the existing job.
         Job job = findJobById(id);
@@ -205,7 +218,6 @@ public class JobServiceImpl implements JobService {
     }
     // Used to publish a job or update its status transition.
     @Override
-    @Transactional
     public JobResponse updateJobStatus(
             Long id,
             String accessToken,
@@ -322,6 +334,45 @@ public class JobServiceImpl implements JobService {
                             + currentStatus + " to " + newStatus
             );
         }
+    }
+    private JobCategory findActiveCategory(Long categoryId) {
+        return jobCategoryRepository.findByIdAndActiveTrue(categoryId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Active job category not found"
+                ));
+    }
+
+    private void validateDuplicateJob(
+            JobRequest request,
+            JobCategory category
+    ) {
+        var location = request.location();
+
+        jobRepository.findDuplicateJob(
+                request.companyId(),
+                category.getId(),
+                normalizeText(request.title()),
+                normalizeText(location.city()),
+                normalizeText(location.county()),
+                normalizeText(location.country()),
+                normalizeText(location.workMode().name())
+        ).ifPresent(matchingJob -> {
+            throw new DuplicateJobException(
+                    "This company already has a matching job listing.",
+                    matchingJob.getId(),
+                    matchingJob.getCompanyId(),
+                    matchingJob.getTitle()
+            );
+        });
+    }
+
+    private String normalizeText(String value) {
+        return value == null
+                ? ""
+                : value.trim()
+                .replaceAll("\\s+", " ")
+                .toLowerCase(Locale.ROOT);
     }
 
 

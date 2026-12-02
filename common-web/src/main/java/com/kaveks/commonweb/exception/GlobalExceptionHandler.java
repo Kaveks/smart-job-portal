@@ -1,6 +1,7 @@
 
 package com.kaveks.commonweb.exception;
 
+import com.kaveks.commonlib.dto.job.DuplicateJobResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
@@ -365,6 +366,20 @@ public class GlobalExceptionHandler {
                         request
                 )
         );
+    }
+
+    @ExceptionHandler(DuplicateJobException.class)
+    public ResponseEntity<DuplicateJobResponse> handleDuplicateJob(
+            DuplicateJobException exception
+    ) {
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(new DuplicateJobResponse(
+                        exception.getMessage(),
+                        exception.getJobId(),
+                        exception.getCompanyId(),
+                        exception.getJobTitle()
+                ));
     }
 
     // Creates a standardized Problem Detail response

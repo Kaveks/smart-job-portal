@@ -4,20 +4,23 @@ package com.kaveks.jobservice.mapper;
 
 
 import com.kaveks.commonlib.dto.job.*;
+import com.kaveks.commonlib.dto.jobcategory.JobCategoryResponse;
 import com.kaveks.jobservice.model.Job;
+import com.kaveks.jobservice.model.JobCategory;
 import com.kaveks.jobservice.utils.JobLocation;
 import com.kaveks.jobservice.utils.JobSkill;
 import com.kaveks.jobservice.utils.JobTag;
 import com.kaveks.jobservice.utils.SalaryRange;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDateTime;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 @Component
 public class JobMapper {
 
-    public Job toJobEntity(JobRequest request) {
+    public Job toJobEntity(JobRequest request,JobCategory category) {
         Job job = new Job();
 
         job.setCompanyId(request.companyId());
@@ -27,7 +30,7 @@ public class JobMapper {
         job.setResponsibilities(request.responsibilities());
         job.setLocation(toLocation(request.location()));
         job.setBenefits(request.benefits());
-        job.setCategory(request.category());
+        job.setCategory(category);
         job.setSalaryRange(toSalaryRange(request.salaryRange()));
         job.setExperienceLevel(request.experienceLevel());
         job.setOpenings(request.openings());
@@ -38,7 +41,7 @@ public class JobMapper {
         return job;
     }
 
-    public void updateJob(Job job, JobUpdateRequest request) {
+    public void updateJob(Job job, JobUpdateRequest request,  JobCategory category) {
 
         if (request.title() != null) {
             job.setTitle(request.title());
@@ -64,8 +67,8 @@ public class JobMapper {
             job.setBenefits(request.benefits());
         }
 
-        if (request.category() != null) {
-            job.setCategory(request.category());
+        if (request.categoryId() != null) {
+            job.setCategory(category);
         }
 
         if (request.salaryRange() != null) {
@@ -138,6 +141,10 @@ public class JobMapper {
                 .build();
     }
     public JobResponse toJobResponse(Job job) {
+
+        JobCategory category = job.getCategory();
+        JobCategory parent = category.getParent();
+
         return new JobResponse(
                 job.getId(),
                 job.getTitle(),
@@ -147,7 +154,18 @@ public class JobMapper {
                 job.getCompanyId(),
                 toLocationResponse(job.getLocation()),
                 job.getBenefits(),
-                job.getCategory(),
+                new JobCategoryResponse(
+                        category.getId(),
+                        category.getName(),
+                        category.getSlug(),
+                        category.getDescription(),
+                        category.getIconUrl(),
+                        parent != null ? parent.getId() : null,
+                        parent != null ? parent.getName() : null,
+                        parent != null ? parent.isActive() : null,
+                        category.getCreatedAt(),
+                        category.getUpdatedAt()
+                ),
                 toSalaryRangeResponse(job.getSalaryRange()),
                 toTagDtos(job.getTags()),
                 toSkillDtos(job.getSkills()),

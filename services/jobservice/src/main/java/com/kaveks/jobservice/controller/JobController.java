@@ -1,8 +1,6 @@
 package com.kaveks.jobservice.controller;
 
 import com.kaveks.commonlib.domain.job.ExperienceLevel;
-import com.kaveks.commonlib.domain.job.JobCategory;
-import com.kaveks.commonlib.domain.job.JobStatus;
 import com.kaveks.commonlib.domain.job.WorkMode;
 import com.kaveks.commonlib.domain.user.UserRole;
 import com.kaveks.commonlib.dto.job.JobRequest;
@@ -32,18 +30,18 @@ public class JobController {
 
     @GetMapping
     public ResponseEntity<Page<JobResponse>> listJobs(
-            @RequestParam(required = false) JobCategory category,
+            @RequestParam(required = false) Long categoryId,
             Pageable pageable
     ) {
         return ResponseEntity.ok(
-                jobService.listJobs(category, pageable)
+                jobService.listJobs(categoryId, pageable)
         );
     }
 
     @GetMapping("/search")
     public ResponseEntity<Page<JobResponse>> searchJobs(
             @RequestParam(required = false) String keyword,
-            @RequestParam(required = false) JobCategory category,
+            @RequestParam(required = false) Long categoryId,
             @RequestParam(required = false) ExperienceLevel experienceLevel,
             @RequestParam(required = false) WorkMode workMode,
             @RequestParam(required = false) String city,
@@ -56,7 +54,7 @@ public class JobController {
         return ResponseEntity.ok(
                 jobService.searchJobs(
                         keyword,
-                        category,
+                        categoryId,
                         experienceLevel,
                         workMode,
                         city,
@@ -92,7 +90,7 @@ public class JobController {
         );
     }
 
-   // EMPLOYER ENDPOINTS
+    // EMPLOYER ENDPOINTS
 
     @PostMapping
     @AllowedRoles(UserRole.ROLE_EMPLOYER)
