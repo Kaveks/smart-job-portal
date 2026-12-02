@@ -1,7 +1,6 @@
 package com.kaveks.jobservice.model;
 
 import com.kaveks.commonlib.domain.job.ExperienceLevel;
-import com.kaveks.commonlib.domain.job.JobCategory;
 import com.kaveks.commonlib.domain.job.JobStatus;
 import com.kaveks.jobservice.utils.JobLocation;
 import com.kaveks.jobservice.utils.JobSkill;
@@ -75,8 +74,11 @@ public class Job {
     @Column(columnDefinition = "TEXT")
     private String benefits;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    //    @Enumerated(EnumType.STRING)
+//    @Column(nullable = false)
+//    private JobCategory category;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "category_id", nullable = false)
     private JobCategory category;
 
     @Embedded
@@ -140,6 +142,11 @@ public class Job {
     private Integer openings = 1;
     private LocalDate deadline;
     private LocalDateTime expiredAt;
+
+    @Column(name = "published_at")
+    private LocalDateTime publishedAt;
+    @Column(name = "closed_at")
+    private LocalDateTime closedAt;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)

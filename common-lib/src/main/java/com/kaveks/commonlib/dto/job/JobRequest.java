@@ -1,7 +1,6 @@
 package com.kaveks.commonlib.dto.job;
 
 import com.kaveks.commonlib.domain.job.ExperienceLevel;
-import com.kaveks.commonlib.domain.job.JobCategory;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 
@@ -30,8 +29,10 @@ public record JobRequest(
 
         String benefits,
 
+//        @NotNull
+//        JobCategory category,
         @NotNull
-        JobCategory category,
+        Long categoryId,
 
         @Valid
         SalaryRangeRequest salaryRange,

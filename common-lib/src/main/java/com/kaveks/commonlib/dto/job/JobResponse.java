@@ -1,8 +1,8 @@
 package com.kaveks.commonlib.dto.job;
 
 import com.kaveks.commonlib.domain.job.ExperienceLevel;
-import com.kaveks.commonlib.domain.job.JobCategory;
 import com.kaveks.commonlib.domain.job.JobStatus;
+import com.kaveks.commonlib.dto.jobcategory.JobCategoryResponse;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -18,7 +18,7 @@ public record JobResponse(
         Long companyId,
         JobLocationResponse location,
         String benefits,
-        JobCategory category,
+        JobCategoryResponse category,
         SalaryRangeResponse salaryRange,
         Set<JobTagDto> tags,
         Set<JobSkillDto> skills,
@@ -26,6 +26,8 @@ public record JobResponse(
         JobStatus status,
         Integer openings,
         LocalDate deadline,
+        LocalDateTime closedAt,
+        LocalDateTime publishedAt,
         LocalDateTime expiredAt,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
