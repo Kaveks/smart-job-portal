@@ -3,7 +3,6 @@ package com.kaveks.jobservice.model;
 import com.kaveks.commonlib.domain.job.ExperienceLevel;
 import com.kaveks.commonlib.domain.job.JobStatus;
 import com.kaveks.jobservice.utils.JobLocation;
-import com.kaveks.jobservice.utils.JobSkill;
 import com.kaveks.jobservice.utils.JobTag;
 import com.kaveks.jobservice.utils.SalaryRange;
 import jakarta.persistence.*;
@@ -25,8 +24,8 @@ import java.util.Set;
                         columnList = "company_id"
                 ),
                 @Index(
-                        name = "idx_jobs_category",
-                        columnList = "category"
+                        name = "idx_jobs_category_id",
+                        columnList = "category_id"
                 ),
                 @Index(
                         name = "idx_jobs_location",
@@ -105,29 +104,24 @@ public class Job {
     )
     @Builder.Default
     private Set<JobTag> tags = new HashSet<>();
-
-    @ElementCollection
-    @CollectionTable(
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
             name = "job_skills",
             joinColumns = @JoinColumn(name = "job_id"),
-            indexes = {
-                    @Index(name = "idx_job_skills_job_id", columnList = "job_id"),
-                    @Index(name = "idx_job_skills_skill", columnList = "skill")
-            },
+            inverseJoinColumns = @JoinColumn(name = "skill_id"),
             uniqueConstraints = {
                     @UniqueConstraint(
                             name = "uk_job_skills_job_skill",
-                            columnNames = {"job_id", "skill"}
+                            columnNames = {"job_id", "skill_id"}
                     )
+            },
+            indexes = {
+                    @Index(name = "idx_job_skills_job_id", columnList = "job_id"),
+                    @Index(name = "idx_job_skills_skill_id", columnList = "skill_id")
             }
-    )
-    @AttributeOverride(
-            name = "name",
-            column = @Column(name = "skill", nullable = false, length = 100)
     )
     @Builder.Default
     private Set<JobSkill> skills = new HashSet<>();
-
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private ExperienceLevel experienceLevel;
