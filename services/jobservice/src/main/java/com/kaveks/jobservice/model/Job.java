@@ -1,9 +1,9 @@
+
 package com.kaveks.jobservice.model;
 
 import com.kaveks.commonlib.domain.job.ExperienceLevel;
 import com.kaveks.commonlib.domain.job.JobStatus;
 import com.kaveks.jobservice.utils.JobLocation;
-import com.kaveks.jobservice.utils.JobTag;
 import com.kaveks.jobservice.utils.SalaryRange;
 import jakarta.persistence.*;
 import lombok.*;
@@ -73,9 +73,6 @@ public class Job {
     @Column(columnDefinition = "TEXT")
     private String benefits;
 
-    //    @Enumerated(EnumType.STRING)
-//    @Column(nullable = false)
-//    private JobCategory category;
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "category_id", nullable = false)
     private JobCategory category;
@@ -83,27 +80,31 @@ public class Job {
     @Embedded
     private SalaryRange salaryRange;
 
-    @ElementCollection
-    @CollectionTable(
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
             name = "job_tags",
             joinColumns = @JoinColumn(name = "job_id"),
-            indexes = {
-                    @Index(name = "idx_job_tags_job_id", columnList = "job_id"),
-                    @Index(name = "idx_job_tags_tag", columnList = "tag")
-            },
+            inverseJoinColumns = @JoinColumn(name = "tag_id"),
             uniqueConstraints = {
                     @UniqueConstraint(
                             name = "uk_job_tags_job_tag",
-                            columnNames = {"job_id", "tag"}
+                            columnNames = {"job_id", "tag_id"}
+                    )
+            },
+            indexes = {
+                    @Index(
+                            name = "idx_job_tags_job_id",
+                            columnList = "job_id"
+                    ),
+                    @Index(
+                            name = "idx_job_tags_tag_id",
+                            columnList = "tag_id"
                     )
             }
     )
-    @AttributeOverride(
-            name = "name",
-            column = @Column(name = "tag", nullable = false, length = 50)
-    )
     @Builder.Default
     private Set<JobTag> tags = new HashSet<>();
+
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "job_skills",
@@ -116,12 +117,19 @@ public class Job {
                     )
             },
             indexes = {
-                    @Index(name = "idx_job_skills_job_id", columnList = "job_id"),
-                    @Index(name = "idx_job_skills_skill_id", columnList = "skill_id")
+                    @Index(
+                            name = "idx_job_skills_job_id",
+                            columnList = "job_id"
+                    ),
+                    @Index(
+                            name = "idx_job_skills_skill_id",
+                            columnList = "skill_id"
+                    )
             }
     )
     @Builder.Default
     private Set<JobSkill> skills = new HashSet<>();
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private ExperienceLevel experienceLevel;
@@ -134,11 +142,14 @@ public class Job {
     @Builder.Default
     @Column(nullable = false)
     private Integer openings = 1;
+
     private LocalDate deadline;
+
     private LocalDateTime expiredAt;
 
     @Column(name = "published_at")
     private LocalDateTime publishedAt;
+
     @Column(name = "closed_at")
     private LocalDateTime closedAt;
 
