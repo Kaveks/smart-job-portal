@@ -6,7 +6,7 @@ import com.kaveks.commonlib.domain.job.JobStatus;
 import com.kaveks.commonlib.domain.job.WorkMode;
 import com.kaveks.jobservice.model.Job;
 import com.kaveks.jobservice.model.JobSkill;
-import com.kaveks.jobservice.utils.JobTag;
+import com.kaveks.jobservice.model.JobTag;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Join;
@@ -145,7 +145,11 @@ public final class JobSpecification {
         subquery.select(job.get("id"))
                 .where(
                         cb.equal(job.get("id"), root.get("id")),
-                        cb.like(cb.lower(tags.get("name")), pattern)
+                        cb.equal(tags.get("active"), true),
+                        cb.like(
+                                cb.lower(tags.get("name")),
+                                pattern
+                        )
                 );
 
         return cb.exists(subquery);

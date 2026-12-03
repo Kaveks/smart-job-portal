@@ -1,17 +1,19 @@
+
 package com.kaveks.jobservice.mapper;
 
 import com.kaveks.commonlib.dto.job.*;
 import com.kaveks.commonlib.dto.jobcategory.JobCategoryResponse;
 import com.kaveks.commonlib.dto.jobskill.JobSkillResponse;
+import com.kaveks.commonlib.dto.jobtag.JobTagResponse;
 import com.kaveks.jobservice.model.Job;
 import com.kaveks.jobservice.model.JobCategory;
 import com.kaveks.jobservice.model.JobSkill;
+import com.kaveks.jobservice.model.JobTag;
 import com.kaveks.jobservice.utils.JobLocation;
-import com.kaveks.jobservice.utils.JobTag;
 import com.kaveks.jobservice.utils.SalaryRange;
 import org.springframework.stereotype.Component;
 
-import java.util.*;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Component
@@ -20,6 +22,7 @@ public class JobMapper {
     public Job toJobEntity(
             JobRequest request,
             JobCategory category,
+            Set<JobTag> tags,
             Set<JobSkill> skills
     ) {
         Job job = new Job();
@@ -36,7 +39,7 @@ public class JobMapper {
         job.setExperienceLevel(request.experienceLevel());
         job.setOpenings(request.openings());
         job.setDeadline(request.deadline());
-        job.setTags(toTags(request.tags()));
+        job.setTags(tags);
         job.setSkills(skills);
 
         return job;
@@ -46,6 +49,7 @@ public class JobMapper {
             Job job,
             JobUpdateRequest request,
             JobCategory category,
+            Set<JobTag> tags,
             Set<JobSkill> skills
     ) {
         if (request.title() != null) {
@@ -99,8 +103,9 @@ public class JobMapper {
             job.setDeadline(request.deadline());
         }
 
-        if (request.tags() != null) {
-            job.setTags(toTags(request.tags()));
+        // Null tagIds means leave existing assignments unchanged.
+        if (request.tagIds() != null) {
+            job.setTags(tags);
         }
 
         // Null skillIds means leave existing assignments unchanged.
@@ -179,7 +184,7 @@ public class JobMapper {
                         category.getUpdatedAt()
                 ),
                 toSalaryRangeResponse(job.getSalaryRange()),
-                toTagDtos(job.getTags()),
+                toTagResponses(job.getTags()),
                 toSkillResponses(job.getSkills()),
                 job.getExperienceLevel(),
                 job.getStatus(),
@@ -249,41 +254,20 @@ public class JobMapper {
         );
     }
 
-    private Set<JobTag> toTags(Set<JobTagDto> tags) {
-
-        if (tags == null || tags.isEmpty()) {
-            return new HashSet<>();
-        }
-
-        Map<String, JobTag> uniqueTags = new LinkedHashMap<>();
-
-        tags.stream()
-                .filter(Objects::nonNull)
-                .filter(tag -> tag.name() != null && !tag.name().isBlank())
-                .forEach(tag -> {
-
-                    String normalizedName = tag.name()
-                            .trim()
-                            .replaceAll("\\s+", " ");
-
-                    uniqueTags.putIfAbsent(
-                            normalizedName.toLowerCase(Locale.ROOT),
-                            JobTag.builder()
-                                    .name(normalizedName)
-                                    .build()
-                    );
-                });
-
-        return new HashSet<>(uniqueTags.values());
-    }
-
-    private Set<JobTagDto> toTagDtos(Set<JobTag> tags) {
+    private Set<JobTagResponse> toTagResponses(Set<JobTag> tags) {
         if (tags == null) {
             return Set.of();
         }
 
         return tags.stream()
-                .map(tag -> new JobTagDto(tag.getName()))
+                .map(tag -> new JobTagResponse(
+                        tag.getId(),
+                        tag.getName(),
+                        tag.getSlug(),
+                        tag.isActive(),
+                        tag.getCreatedAt(),
+                        tag.getUpdatedAt()
+                ))
                 .collect(Collectors.toSet());
     }
 
