@@ -1,3 +1,4 @@
+
 package com.kaveks.commonlib.dto.job;
 
 import com.kaveks.commonlib.domain.job.ExperienceLevel;
@@ -43,9 +44,9 @@ public record JobUpdateRequest(
         LocalDate deadline,
 
         @Size(min = 1, message = "Tags cannot be empty")
-        Set<@Valid JobTagDto> tags,
+        Set<@NotNull Long> tagIds,
 
         @Size(min = 1, message = "Skills cannot be empty")
-        Set<@Valid JobSkillDto> skills
+        Set<@NotNull Long> skillIds
 
 ) {}

@@ -1,10 +1,9 @@
+
 package com.kaveks.jobservice.model;
 
 import com.kaveks.commonlib.domain.job.ExperienceLevel;
 import com.kaveks.commonlib.domain.job.JobStatus;
 import com.kaveks.jobservice.utils.JobLocation;
-import com.kaveks.jobservice.utils.JobSkill;
-import com.kaveks.jobservice.utils.JobTag;
 import com.kaveks.jobservice.utils.SalaryRange;
 import jakarta.persistence.*;
 import lombok.*;
@@ -25,8 +24,8 @@ import java.util.Set;
                         columnList = "company_id"
                 ),
                 @Index(
-                        name = "idx_jobs_category",
-                        columnList = "category"
+                        name = "idx_jobs_category_id",
+                        columnList = "category_id"
                 ),
                 @Index(
                         name = "idx_jobs_location",
@@ -74,9 +73,6 @@ public class Job {
     @Column(columnDefinition = "TEXT")
     private String benefits;
 
-    //    @Enumerated(EnumType.STRING)
-//    @Column(nullable = false)
-//    private JobCategory category;
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "category_id", nullable = false)
     private JobCategory category;
@@ -84,46 +80,52 @@ public class Job {
     @Embedded
     private SalaryRange salaryRange;
 
-    @ElementCollection
-    @CollectionTable(
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
             name = "job_tags",
             joinColumns = @JoinColumn(name = "job_id"),
-            indexes = {
-                    @Index(name = "idx_job_tags_job_id", columnList = "job_id"),
-                    @Index(name = "idx_job_tags_tag", columnList = "tag")
-            },
+            inverseJoinColumns = @JoinColumn(name = "tag_id"),
             uniqueConstraints = {
                     @UniqueConstraint(
                             name = "uk_job_tags_job_tag",
-                            columnNames = {"job_id", "tag"}
+                            columnNames = {"job_id", "tag_id"}
+                    )
+            },
+            indexes = {
+                    @Index(
+                            name = "idx_job_tags_job_id",
+                            columnList = "job_id"
+                    ),
+                    @Index(
+                            name = "idx_job_tags_tag_id",
+                            columnList = "tag_id"
                     )
             }
-    )
-    @AttributeOverride(
-            name = "name",
-            column = @Column(name = "tag", nullable = false, length = 50)
     )
     @Builder.Default
     private Set<JobTag> tags = new HashSet<>();
 
-    @ElementCollection
-    @CollectionTable(
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
             name = "job_skills",
             joinColumns = @JoinColumn(name = "job_id"),
-            indexes = {
-                    @Index(name = "idx_job_skills_job_id", columnList = "job_id"),
-                    @Index(name = "idx_job_skills_skill", columnList = "skill")
-            },
+            inverseJoinColumns = @JoinColumn(name = "skill_id"),
             uniqueConstraints = {
                     @UniqueConstraint(
                             name = "uk_job_skills_job_skill",
-                            columnNames = {"job_id", "skill"}
+                            columnNames = {"job_id", "skill_id"}
+                    )
+            },
+            indexes = {
+                    @Index(
+                            name = "idx_job_skills_job_id",
+                            columnList = "job_id"
+                    ),
+                    @Index(
+                            name = "idx_job_skills_skill_id",
+                            columnList = "skill_id"
                     )
             }
-    )
-    @AttributeOverride(
-            name = "name",
-            column = @Column(name = "skill", nullable = false, length = 100)
     )
     @Builder.Default
     private Set<JobSkill> skills = new HashSet<>();
@@ -140,11 +142,14 @@ public class Job {
     @Builder.Default
     @Column(nullable = false)
     private Integer openings = 1;
+
     private LocalDate deadline;
+
     private LocalDateTime expiredAt;
 
     @Column(name = "published_at")
     private LocalDateTime publishedAt;
+
     @Column(name = "closed_at")
     private LocalDateTime closedAt;
 

@@ -1,3 +1,4 @@
+
 package com.kaveks.commonlib.dto.job;
 
 import com.kaveks.commonlib.domain.job.ExperienceLevel;
@@ -29,8 +30,6 @@ public record JobRequest(
 
         String benefits,
 
-//        @NotNull
-//        JobCategory category,
         @NotNull
         Long categoryId,
 
@@ -49,9 +48,9 @@ public record JobRequest(
         LocalDate deadline,
 
         @NotEmpty
-        Set<@Valid JobTagDto> tags,
+        Set<@NotNull Long> tagIds,
 
         @NotEmpty
-        Set<@Valid JobSkillDto> skills
+        Set<@NotNull Long> skillIds
 
 ) {}
