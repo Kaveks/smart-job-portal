@@ -11,8 +11,10 @@ import com.kaveks.jobservice.config.clients.CompanyServiceClient;
 import com.kaveks.jobservice.mapper.JobMapper;
 import com.kaveks.jobservice.model.Job;
 import com.kaveks.jobservice.model.JobCategory;
+import com.kaveks.jobservice.model.JobSkill;
 import com.kaveks.jobservice.repository.JobCategoryRepository;
 import com.kaveks.jobservice.repository.JobRepository;
+import com.kaveks.jobservice.repository.JobSkillRepository;
 import com.kaveks.jobservice.service.JobService;
 import com.kaveks.jobservice.specification.JobSpecification;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +28,10 @@ import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 
 @Service
@@ -37,6 +42,7 @@ public class JobServiceImpl implements JobService {
     private final JobMapper jobMapper;
     private final CompanyServiceClient companyServiceClient;
     private final JobCategoryRepository jobCategoryRepository;
+    private final JobSkillRepository jobSkillRepository;
 
     @Override
     public JobResponse createJob(String accessToken, JobRequest request) {
@@ -58,15 +64,19 @@ public class JobServiceImpl implements JobService {
 
         // Prevent duplicate job creation for the same company.
         validateDuplicateJob(request, category);
+        // Resolve submitted skill IDs and ensure all skills are active.
+        Set<JobSkill> skills = findActiveSkills(request.skillIds());
 
         // Map the request into a Job entity.
-        Job job = jobMapper.toJobEntity(request, category);
+        Job job = jobMapper.toJobEntity(request, category, skills);
 
         // New jobs start as DRAFT.
-        job.setStatus(JobStatus.DRAFT);
+                job.setStatus(JobStatus.DRAFT);
 
         // Persist the job.
         Job savedJob = jobRepository.save(job);
+
+
 
         return jobMapper.toJobResponse(savedJob);
     }
@@ -192,8 +202,14 @@ public class JobServiceImpl implements JobService {
                 ? findActiveCategory(request.categoryId())
                 : job.getCategory();
 
+        // Resolve skills only when skillIds are supplied.
+        // Null means existing skill assignments remain unchanged.
+        Set<JobSkill> skills = request.skillIds() != null
+                ? findActiveSkills(request.skillIds())
+                : null;
+
         // Update editable job fields without changing companyId or status.
-        jobMapper.updateJob(job, request,category);
+        jobMapper.updateJob(job, request, category, skills);
 
         // Persist and return the updated job.
         Job updatedJob = jobRepository.save(job);
@@ -289,6 +305,42 @@ public class JobServiceImpl implements JobService {
 
 
     // helper methods
+    private Set<JobSkill> findActiveSkills(Set<Long> skillIds) {
+
+        if (skillIds == null || skillIds.isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "At least one skill must be provided"
+            );
+        }
+
+        Set<JobSkill> skills = new HashSet<>(
+                jobSkillRepository.findAllById(skillIds)
+        );
+
+        Set<Long> foundIds = skills.stream()
+                .map(JobSkill::getId)
+                .collect(Collectors.toSet());
+
+        Set<Long> missingIds = new HashSet<>(skillIds);
+        missingIds.removeAll(foundIds);
+
+        Set<Long> inactiveIds = skills.stream()
+                .filter(skill -> !skill.isActive())
+                .map(JobSkill::getId)
+                .collect(Collectors.toSet());
+
+        if (!missingIds.isEmpty() || !inactiveIds.isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid skills. Missing IDs: " + missingIds
+                            + ", inactive IDs: " + inactiveIds
+            );
+        }
+
+        return skills;
+    }
+
     private Job findJobById(Long id) {
         return jobRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
