@@ -46,6 +46,6 @@ public record JobUpdateRequest(
         Set<@Valid JobTagDto> tags,
 
         @Size(min = 1, message = "Skills cannot be empty")
-        Set<@Valid JobSkillDto> skills
+        Set<@NotNull Long> skillIds
 
 ) {}

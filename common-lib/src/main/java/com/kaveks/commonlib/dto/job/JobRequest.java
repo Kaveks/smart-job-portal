@@ -52,6 +52,6 @@ public record JobRequest(
         Set<@Valid JobTagDto> tags,
 
         @NotEmpty
-        Set<@Valid JobSkillDto> skills
+        Set<@NotNull Long> skillIds
 
 ) {}
