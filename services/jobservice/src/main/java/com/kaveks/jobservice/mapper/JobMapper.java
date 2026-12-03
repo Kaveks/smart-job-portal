@@ -1,26 +1,27 @@
-
 package com.kaveks.jobservice.mapper;
-
-
 
 import com.kaveks.commonlib.dto.job.*;
 import com.kaveks.commonlib.dto.jobcategory.JobCategoryResponse;
+import com.kaveks.commonlib.dto.jobskill.JobSkillResponse;
 import com.kaveks.jobservice.model.Job;
 import com.kaveks.jobservice.model.JobCategory;
+import com.kaveks.jobservice.model.JobSkill;
 import com.kaveks.jobservice.utils.JobLocation;
-import com.kaveks.jobservice.utils.JobSkill;
 import com.kaveks.jobservice.utils.JobTag;
 import com.kaveks.jobservice.utils.SalaryRange;
 import org.springframework.stereotype.Component;
 
-import java.time.LocalDateTime;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Component
 public class JobMapper {
 
-    public Job toJobEntity(JobRequest request,JobCategory category) {
+    public Job toJobEntity(
+            JobRequest request,
+            JobCategory category,
+            Set<JobSkill> skills
+    ) {
         Job job = new Job();
 
         job.setCompanyId(request.companyId());
@@ -36,13 +37,17 @@ public class JobMapper {
         job.setOpenings(request.openings());
         job.setDeadline(request.deadline());
         job.setTags(toTags(request.tags()));
-        job.setSkills(toSkills(request.skills()));
+        job.setSkills(skills);
 
         return job;
     }
 
-    public void updateJob(Job job, JobUpdateRequest request,  JobCategory category) {
-
+    public void updateJob(
+            Job job,
+            JobUpdateRequest request,
+            JobCategory category,
+            Set<JobSkill> skills
+    ) {
         if (request.title() != null) {
             job.setTitle(request.title());
         }
@@ -60,7 +65,9 @@ public class JobMapper {
         }
 
         if (request.location() != null) {
-            job.setLocation(mergeLocation(job.getLocation(), request.location()));
+            job.setLocation(
+                    mergeLocation(job.getLocation(), request.location())
+            );
         }
 
         if (request.benefits() != null) {
@@ -72,10 +79,12 @@ public class JobMapper {
         }
 
         if (request.salaryRange() != null) {
-            job.setSalaryRange(mergeSalaryRange(
-                    job.getSalaryRange(),
-                    request.salaryRange()
-            ));
+            job.setSalaryRange(
+                    mergeSalaryRange(
+                            job.getSalaryRange(),
+                            request.salaryRange()
+                    )
+            );
         }
 
         if (request.experienceLevel() != null) {
@@ -94,10 +103,12 @@ public class JobMapper {
             job.setTags(toTags(request.tags()));
         }
 
-        if (request.skills() != null) {
-            job.setSkills(toSkills(request.skills()));
+        // Null skillIds means leave existing assignments unchanged.
+        if (request.skillIds() != null) {
+            job.setSkills(skills);
         }
     }
+
     private SalaryRange mergeSalaryRange(
             SalaryRange existing,
             SalaryRangeUpdateRequest request
@@ -140,6 +151,7 @@ public class JobMapper {
                         : existing == null ? null : existing.getWorkMode())
                 .build();
     }
+
     public JobResponse toJobResponse(Job job) {
 
         JobCategory category = job.getCategory();
@@ -168,7 +180,7 @@ public class JobMapper {
                 ),
                 toSalaryRangeResponse(job.getSalaryRange()),
                 toTagDtos(job.getTags()),
-                toSkillDtos(job.getSkills()),
+                toSkillResponses(job.getSkills()),
                 job.getExperienceLevel(),
                 job.getStatus(),
                 job.getOpenings(),
@@ -181,9 +193,7 @@ public class JobMapper {
         );
     }
 
-    private JobLocation toLocation(
-            com.kaveks.commonlib.dto.job.JobLocationRequest request
-    ) {
+    private JobLocation toLocation(JobLocationRequest request) {
         if (request == null) {
             return null;
         }
@@ -197,9 +207,7 @@ public class JobMapper {
                 .build();
     }
 
-    private SalaryRange toSalaryRange(
-            com.kaveks.commonlib.dto.job.SalaryRangeRequest request
-    ) {
+    private SalaryRange toSalaryRange(SalaryRangeRequest request) {
         if (request == null) {
             return null;
         }
@@ -226,7 +234,9 @@ public class JobMapper {
         );
     }
 
-    private SalaryRangeResponse toSalaryRangeResponse(SalaryRange salaryRange) {
+    private SalaryRangeResponse toSalaryRangeResponse(
+            SalaryRange salaryRange
+    ) {
         if (salaryRange == null) {
             return null;
         }
@@ -240,27 +250,31 @@ public class JobMapper {
     }
 
     private Set<JobTag> toTags(Set<JobTagDto> tags) {
-        if (tags == null) {
-            return Set.of();
+
+        if (tags == null || tags.isEmpty()) {
+            return new HashSet<>();
         }
 
-        return tags.stream()
-                .map(tag -> JobTag.builder()
-                        .name(tag.name())
-                        .build())
-                .collect(Collectors.toSet());
-    }
+        Map<String, JobTag> uniqueTags = new LinkedHashMap<>();
 
-    private Set<JobSkill> toSkills(Set<JobSkillDto> skills) {
-        if (skills == null) {
-            return Set.of();
-        }
+        tags.stream()
+                .filter(Objects::nonNull)
+                .filter(tag -> tag.name() != null && !tag.name().isBlank())
+                .forEach(tag -> {
 
-        return skills.stream()
-                .map(skill -> JobSkill.builder()
-                        .name(skill.name())
-                        .build())
-                .collect(Collectors.toSet());
+                    String normalizedName = tag.name()
+                            .trim()
+                            .replaceAll("\\s+", " ");
+
+                    uniqueTags.putIfAbsent(
+                            normalizedName.toLowerCase(Locale.ROOT),
+                            JobTag.builder()
+                                    .name(normalizedName)
+                                    .build()
+                    );
+                });
+
+        return new HashSet<>(uniqueTags.values());
     }
 
     private Set<JobTagDto> toTagDtos(Set<JobTag> tags) {
@@ -273,13 +287,21 @@ public class JobMapper {
                 .collect(Collectors.toSet());
     }
 
-    private Set<JobSkillDto> toSkillDtos(Set<JobSkill> skills) {
+    private Set<JobSkillResponse> toSkillResponses(Set<JobSkill> skills) {
         if (skills == null) {
             return Set.of();
         }
 
         return skills.stream()
-                .map(skill -> new JobSkillDto(skill.getName()))
+                .map(skill -> new JobSkillResponse(
+                        skill.getId(),
+                        skill.getName(),
+                        skill.getSlug(),
+                        skill.getCategory(),
+                        skill.isActive(),
+                        skill.getCreatedAt(),
+                        skill.getUpdatedAt()
+                ))
                 .collect(Collectors.toSet());
     }
 }
