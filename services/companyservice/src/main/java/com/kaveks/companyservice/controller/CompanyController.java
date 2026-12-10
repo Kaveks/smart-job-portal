@@ -8,6 +8,7 @@ import com.kaveks.commonlib.dto.company.CompanyRequest;
 import com.kaveks.commonlib.dto.company.CompanyResponse;
 import com.kaveks.commonlib.dto.company.CompanyUpdateRequest;
 import com.kaveks.commonweb.security.annotation.AllowedRoles;
+import com.kaveks.commonweb.security.jwt.JwtRequestExtractor;
 import com.kaveks.companyservice.service.CompanyService;
 
 import jakarta.validation.Valid;
@@ -25,6 +26,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CompanyController {
     private final CompanyService companyService;
+    private final JwtRequestExtractor jwtRequestExtractor;
 
     //create company
     @PostMapping
@@ -33,7 +35,7 @@ public class CompanyController {
             @Valid @RequestBody CompanyRequest request,
             @AuthenticationPrincipal Jwt jwt
     ){
-        Long ownerId= getOwnerId(jwt);
+        Long ownerId= jwtRequestExtractor.extractUserId(jwt);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(companyService.createCompany(ownerId,request));
     }
@@ -54,7 +56,7 @@ public class CompanyController {
     @GetMapping("/my")
     public ResponseEntity<List<CompanyResponse>> getMyCompanies(
             @AuthenticationPrincipal Jwt jwt){
-        Long ownerId = getOwnerId(jwt);
+        Long ownerId = jwtRequestExtractor.extractUserId(jwt);
         return ResponseEntity.ok(companyService.getMyCompanies(ownerId));
 
     }
@@ -76,7 +78,7 @@ public class CompanyController {
             @Valid @RequestBody CompanyUpdateRequest request,
             @AuthenticationPrincipal Jwt jwt
     ) {
-        Long ownerId = getOwnerId(jwt);
+        Long ownerId = jwtRequestExtractor.extractUserId(jwt);
 
         return ResponseEntity.ok(
                 companyService.updateCompany(id, ownerId, request)
@@ -89,7 +91,7 @@ public class CompanyController {
             @PathVariable Long id,
             @AuthenticationPrincipal Jwt jwt
     ) {
-        Long ownerId = getOwnerId(jwt);
+        Long ownerId = jwtRequestExtractor.extractUserId(jwt);
 
         companyService.verifyCompanyOwnership(id, ownerId);
 
@@ -144,18 +146,11 @@ public class CompanyController {
             @PathVariable Long id,
             @AuthenticationPrincipal Jwt jwt
     ) {
-        Long ownerId = getOwnerId(jwt);
+        Long ownerId = jwtRequestExtractor.extractUserId(jwt);
 
         companyService.deleteCompany(id,ownerId);
 
         return ResponseEntity.noContent().build();
-    }
-
-    // Extract authenticated user ID from JWT subject
-    private Long getOwnerId(Jwt jwt) {
-        String subject = jwt.getSubject();
-        assert subject != null;
-        return Long.valueOf(subject);
     }
 
 }
