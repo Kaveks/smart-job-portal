@@ -7,11 +7,11 @@ import com.kaveks.commonweb.security.authorization.RoleAuthorizationManager;
 import com.kaveks.commonweb.security.exception.JwtAccessDeniedHandler;
 import com.kaveks.commonweb.security.exception.JwtAuthenticationEntryPoint;
 import com.kaveks.commonweb.security.jwt.JjwtJwtDecoder;
+import com.kaveks.commonweb.security.jwt.JwtRequestExtractor;
 import com.kaveks.commonweb.security.jwt.RsaPublicKeyLoader;
 import org.springframework.aop.support.ComposablePointcut;
 import org.springframework.aop.support.annotation.AnnotationMatchingPointcut;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -178,5 +178,10 @@ public class CommonSecurityAutoConfiguration {
                     exception
             );
         }
+    }
+    @Bean
+    @ConditionalOnMissingBean(JwtRequestExtractor.class)
+    public JwtRequestExtractor jwtRequestExtractor() {
+        return new JwtRequestExtractor();
     }
 }
