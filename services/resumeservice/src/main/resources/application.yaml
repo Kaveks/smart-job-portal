@@ -15,7 +15,7 @@ spring:
 
   # PostgreSQL Database Configuration
   datasource:
-    url: ${RESUME_DB_URL:jdbc:postgresql://localhost:5432/smart_job_job}
+    url: ${RESUME_DB_URL:jdbc:postgresql://localhost:5432/smart_job_resume}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
