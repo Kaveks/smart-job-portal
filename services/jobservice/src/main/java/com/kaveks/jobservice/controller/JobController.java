@@ -8,6 +8,7 @@ import com.kaveks.commonlib.dto.job.JobResponse;
 import com.kaveks.commonlib.dto.job.JobStatusUpdateRequest;
 import com.kaveks.commonlib.dto.job.JobUpdateRequest;
 import com.kaveks.commonweb.security.annotation.AllowedRoles;
+import com.kaveks.commonweb.security.jwt.JwtRequestExtractor;
 import com.kaveks.jobservice.service.JobService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +27,7 @@ import java.math.BigDecimal;
 @RequiredArgsConstructor
 public class JobController {
     private final JobService jobService;
+    private final JwtRequestExtractor jwtRequestExtractor;
     //PUBLIC ENDPOINTS
 
     @GetMapping
@@ -84,7 +86,7 @@ public class JobController {
         return ResponseEntity.ok(
                 jobService.getJobsByCompany(
                         companyId,
-                        extractAccessToken(authorization),
+                        jwtRequestExtractor.extractAccessToken(authorization),
                         pageable
                 )
         );
@@ -99,7 +101,7 @@ public class JobController {
             @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization
     ) {
         JobResponse response = jobService.createJob(
-                extractAccessToken(authorization),
+                jwtRequestExtractor.extractAccessToken(authorization),
                 request
         );
 
@@ -116,7 +118,7 @@ public class JobController {
         return ResponseEntity.ok(
                 jobService.getEmployerJobsByCompany(
                         companyId,
-                        extractAccessToken(authorization),
+                        jwtRequestExtractor.extractAccessToken(authorization),
                         pageable
                 )
         );
@@ -132,7 +134,7 @@ public class JobController {
         return ResponseEntity.ok(
                 jobService.updateJob(
                         id,
-                        extractAccessToken(authorization),
+                        jwtRequestExtractor.extractAccessToken(authorization),
                         request
                 )
         );
@@ -148,7 +150,7 @@ public class JobController {
         return ResponseEntity.ok(
                 jobService.updateJobStatus(
                         id,
-                        extractAccessToken(authorization),
+                        jwtRequestExtractor.extractAccessToken(authorization),
                         request.status()
                 )
         );
@@ -162,23 +164,10 @@ public class JobController {
     ) {
         jobService.deleteJob(
                 id,
-                extractAccessToken(authorization)
+                jwtRequestExtractor.extractAccessToken(authorization)
         );
 
         return ResponseEntity.noContent().build();
-    }
-
-    // HELPERS
-
-    private String extractAccessToken(String authorization) {
-        if (authorization == null || !authorization.startsWith("Bearer ")) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
-                    "Bearer token is required"
-            );
-        }
-
-        return authorization.substring(7);
     }
 
 }
