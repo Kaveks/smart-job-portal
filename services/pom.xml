@@ -28,6 +28,7 @@
         <module>companyservice</module>
         <module>jobservice</module>
         <module>resumeservice</module>
+        <module>applicationservice</module>
     </modules>
 
 </project>
