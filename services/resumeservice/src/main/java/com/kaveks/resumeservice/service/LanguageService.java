@@ -8,10 +8,10 @@ import java.util.List;
 
 public interface LanguageService {
 
-    LanguageResponse addLanguage(
+    List<LanguageResponse> addLanguage(
             Long resumeId,
             Long candidateId,
-            LanguageRequest request
+            List<LanguageRequest> request
     );
 
     List<LanguageResponse> getResumeLanguages(

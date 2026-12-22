@@ -10,6 +10,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
@@ -24,17 +25,17 @@ public class AwardController {
     private final JwtRequestExtractor jwtRequestExtractor;
 
     @PostMapping("/resumes/{resumeId}/awards")
-    public ResponseEntity<AwardResponse> addAward(
+    public ResponseEntity<List<AwardResponse>> addAward(
             @PathVariable Long resumeId,
-            @Valid @RequestBody AwardRequest request,
-            Jwt jwt
+            @Valid @RequestBody List<@Valid AwardRequest> requests,
+            @AuthenticationPrincipal Jwt jwt
     ) {
         Long candidateId = jwtRequestExtractor.extractUserId(jwt);
 
-        AwardResponse response = awardService.addAward(
+        List<AwardResponse> response = awardService.addAward(
                 resumeId,
                 candidateId,
-                request
+                requests
         );
 
         return ResponseEntity

@@ -8,10 +8,10 @@ import java.util.List;
 
 public interface EducationService {
 
-    EducationResponse addEducation(
+    List<EducationResponse> addEducation(
             Long resumeId,
             Long candidateId,
-            EducationRequest request
+            List<EducationRequest> requests
     );
 
     List<EducationResponse> getResumeEducation(

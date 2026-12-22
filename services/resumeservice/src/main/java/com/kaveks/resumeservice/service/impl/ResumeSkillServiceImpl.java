@@ -28,18 +28,23 @@ public class ResumeSkillServiceImpl implements ResumeSkillService {
     private final ResumeSkillMapper resumeSkillMapper;
 
     @Override
-    public ResumeSkillResponse addSkill(
+    @Transactional
+    public List<ResumeSkillResponse> addSkills(
             Long resumeId,
             Long candidateId,
-            ResumeSkillRequest request
+            List<ResumeSkillRequest> requests
     ) {
         Resume resume = getOwnedResume(resumeId, candidateId);
 
-        ResumeSkill skill = resumeSkillMapper.toEntity(request, resume);
+        List<ResumeSkill> skills = requests.stream()
+                .map(request -> resumeSkillMapper.toEntity(request, resume))
+                .toList();
 
-        ResumeSkill savedSkill = resumeSkillRepository.save(skill);
+        List<ResumeSkill> savedSkills = resumeSkillRepository.saveAll(skills);
 
-        return resumeSkillMapper.toResponse(savedSkill);
+        return savedSkills.stream()
+                .map(resumeSkillMapper::toResponse)
+                .toList();
     }
 
     @Override

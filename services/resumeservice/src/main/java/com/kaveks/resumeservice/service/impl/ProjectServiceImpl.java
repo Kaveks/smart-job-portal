@@ -28,24 +28,29 @@ public class ProjectServiceImpl implements ProjectService {
     private final ProjectMapper projectMapper;
 
     @Override
-    public ProjectResponse addProject(
+    @Transactional
+    public List<ProjectResponse> addProject(
             Long resumeId,
             Long candidateId,
-            ProjectRequest request
+            List<ProjectRequest> requests
     ) {
         Resume resume = getOwnedResume(resumeId, candidateId);
 
-        validateDates(
+        requests.forEach(request -> validateDates(
                 request.getStartDate(),
                 request.getEndDate(),
                 request.getIsOngoing()
-        );
+        ));
 
-        Project project = projectMapper.toEntity(request, resume);
+        List<Project> projects = requests.stream()
+                .map(request -> projectMapper.toEntity(request, resume))
+                .toList();
 
-        Project savedProject = projectRepository.save(project);
+        List<Project> savedProjects = projectRepository.saveAll(projects);
 
-        return projectMapper.toResponse(savedProject);
+        return savedProjects.stream()
+                .map(projectMapper::toResponse)
+                .toList();
     }
 
     @Override

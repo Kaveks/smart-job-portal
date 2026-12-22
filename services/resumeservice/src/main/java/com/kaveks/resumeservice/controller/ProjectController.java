@@ -24,17 +24,17 @@ public class ProjectController {
     private final JwtRequestExtractor jwtRequestExtractor;
 
     @PostMapping("/resumes/{resumeId}/projects")
-    public ResponseEntity<ProjectResponse> addProject(
+    public ResponseEntity<List<ProjectResponse>> addProject(
             @PathVariable Long resumeId,
             @AuthenticationPrincipal Jwt jwt,
-            @Valid @RequestBody ProjectRequest request
+            @Valid @RequestBody List<@Valid ProjectRequest> requests
     ) {
         Long candidateId = jwtRequestExtractor.extractUserId(jwt);
 
-        ProjectResponse response = projectService.addProject(
+        List<ProjectResponse> response = projectService.addProject(
                 resumeId,
                 candidateId,
-                request
+                requests
         );
 
         return ResponseEntity

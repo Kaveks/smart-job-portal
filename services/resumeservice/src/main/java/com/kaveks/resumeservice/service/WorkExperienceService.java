@@ -9,10 +9,10 @@ import java.util.List;
 
 public interface WorkExperienceService {
 
-    WorkExperienceResponse addWorkExperience(
+    List<WorkExperienceResponse> addWorkExperience(
             Long resumeId,
             Long candidateId,
-            WorkExperienceRequest request
+            List<WorkExperienceRequest> requests
     );
 
     List<WorkExperienceResponse> getWorkExperiences(

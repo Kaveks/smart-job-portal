@@ -25,17 +25,17 @@ public class WorkExperienceController {
     private final JwtRequestExtractor jwtRequestExtractor;
 
     @PostMapping("/resumes/{resumeId}/work-experiences")
-    public ResponseEntity<WorkExperienceResponse> addWorkExperience(
+    public ResponseEntity<List<WorkExperienceResponse>> addWorkExperience(
             @PathVariable Long resumeId,
             @AuthenticationPrincipal Jwt jwt,
-            @Valid @RequestBody WorkExperienceRequest request
+            @Valid @RequestBody List<@Valid WorkExperienceRequest> requests
     ) {
         Long candidateId = jwtRequestExtractor.extractUserId(jwt);
-        WorkExperienceResponse response =
+        List<WorkExperienceResponse> response =
                 workExperienceService.addWorkExperience(
                         resumeId,
                         candidateId,
-                        request
+                        requests
                 );
 
         return ResponseEntity

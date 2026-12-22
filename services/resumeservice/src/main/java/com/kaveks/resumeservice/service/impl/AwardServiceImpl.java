@@ -29,20 +29,27 @@ public class AwardServiceImpl implements AwardService {
     private final AwardMapper awardMapper;
 
     @Override
-    public AwardResponse addAward(
+    @Transactional
+    public List<AwardResponse> addAward(
             Long resumeId,
             Long candidateId,
-            AwardRequest request
+            List<AwardRequest> requests
     ) {
         Resume resume = getOwnedResume(resumeId, candidateId);
 
-        validateIssueDate(request.getIssueDate());
+        requests.forEach(request ->
+                validateIssueDate(request.getIssueDate())
+        );
 
-        Award award = awardMapper.toEntity(request, resume);
+        List<Award> awards = requests.stream()
+                .map(request -> awardMapper.toEntity(request, resume))
+                .toList();
 
-        Award savedAward = awardRepository.save(award);
+        List<Award> savedAwards = awardRepository.saveAll(awards);
 
-        return awardMapper.toResponse(savedAward);
+        return savedAwards.stream()
+                .map(awardMapper::toResponse)
+                .toList();
     }
 
     @Override

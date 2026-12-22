@@ -24,17 +24,18 @@ public class EducationController {
     private final JwtRequestExtractor jwtRequestExtractor;
 
     @PostMapping("/resumes/{resumeId}/education")
-    public ResponseEntity<EducationResponse> addEducation(
+    public ResponseEntity<List<EducationResponse>> addEducation(
             @PathVariable Long resumeId,
-            @Valid @RequestBody EducationRequest request,
+            @Valid @RequestBody List<@Valid EducationRequest> requests,
             @AuthenticationPrincipal Jwt jwt
     ) {
         Long candidateId = jwtRequestExtractor.extractUserId(jwt);
 
-        EducationResponse response = educationService.addEducation(
+        List<EducationResponse> response = educationService.addEducation(
                 resumeId,
                 candidateId,
-                request
+                requests
+
         );
 
         return ResponseEntity
