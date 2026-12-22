@@ -25,20 +25,24 @@ public class LanguageServiceImpl implements LanguageService {
     private final LanguageRepository languageRepository;
     private final ResumeRepository resumeRepository;
     private final LanguageMapper languageMapper;
-
     @Override
-    public LanguageResponse addLanguage(
+    @Transactional
+    public List<LanguageResponse> addLanguage(
             Long resumeId,
             Long candidateId,
-            LanguageRequest request
+            List<LanguageRequest> requests
     ) {
         Resume resume = getOwnedResume(resumeId, candidateId);
 
-        Language language = languageMapper.toEntity(request, resume);
+        List<Language> languages = requests.stream()
+                .map(request -> languageMapper.toEntity(request, resume))
+                .toList();
 
-        Language savedLanguage = languageRepository.save(language);
+        List<Language> savedLanguages = languageRepository.saveAll(languages);
 
-        return languageMapper.toResponse(savedLanguage);
+        return savedLanguages.stream()
+                .map(languageMapper::toResponse)
+                .toList();
     }
 
     @Override

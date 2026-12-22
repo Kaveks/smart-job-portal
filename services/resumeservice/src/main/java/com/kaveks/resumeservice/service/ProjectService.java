@@ -9,10 +9,10 @@ import java.util.List;
 
 public interface ProjectService {
 
-    ProjectResponse addProject(
+   List<ProjectResponse>addProject(
             Long resumeId,
             Long candidateId,
-            ProjectRequest request
+            List<ProjectRequest> requests
     );
 
     List<ProjectResponse> getResumeProjects(

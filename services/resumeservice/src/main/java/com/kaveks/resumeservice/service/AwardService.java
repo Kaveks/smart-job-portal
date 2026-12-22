@@ -9,10 +9,10 @@ import java.util.List;
 
 public interface AwardService {
 
-    AwardResponse addAward(
+    List<AwardResponse> addAward(
             Long resumeId,
             Long candidateId,
-            AwardRequest request
+            List<AwardRequest> request
     );
 
     List<AwardResponse> getResumeAwards(

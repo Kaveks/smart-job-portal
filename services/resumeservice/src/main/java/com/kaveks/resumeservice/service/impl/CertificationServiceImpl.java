@@ -26,29 +26,33 @@ public class CertificationServiceImpl implements CertificationService {
     private final CertificationRepository certificationRepository;
     private final ResumeRepository resumeRepository;
     private final CertificationMapper certificationMapper;
-
     @Override
-    public CertificationResponse addCertification(
+    @Transactional
+    public List<CertificationResponse> addCertification(
             Long resumeId,
             Long candidateId,
-            CertificationRequest request
+            List<CertificationRequest> requests
     ) {
         Resume resume = getOwnedResume(resumeId, candidateId);
-        validateDates(
-                request.getIssueDate(),
-                request.getExpirationDate(),
-                Boolean.TRUE.equals(request.getDoesNotExpire())
+
+        requests.forEach(request ->
+                validateDates(
+                        request.getIssueDate(),
+                        request.getExpirationDate(),
+                        Boolean.TRUE.equals(request.getDoesNotExpire())
+                )
         );
 
-        Certification certification = certificationMapper.toEntity(
-                request,
-                resume
-        );
+        List<Certification> certifications = requests.stream()
+                .map(request -> certificationMapper.toEntity(request, resume))
+                .toList();
 
-        Certification savedCertification =
-                certificationRepository.save(certification);
+        List<Certification> savedCertifications =
+                certificationRepository.saveAll(certifications);
 
-        return certificationMapper.toResponse(savedCertification);
+        return savedCertifications.stream()
+                .map(certificationMapper::toResponse)
+                .toList();
     }
 
     @Override

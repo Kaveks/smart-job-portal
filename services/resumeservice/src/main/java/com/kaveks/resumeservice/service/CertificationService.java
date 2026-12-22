@@ -8,10 +8,10 @@ import java.util.List;
 
 public interface CertificationService {
 
-    CertificationResponse addCertification(
+    List<CertificationResponse >addCertification(
             Long resumeId,
             Long candidateId,
-            CertificationRequest request
+            List<CertificationRequest> request
     );
 
     List<CertificationResponse> getResumeCertifications(

@@ -29,23 +29,33 @@ public class WorkExperienceServiceImpl implements WorkExperienceService {
     private final WorkExperienceMapper workExperienceMapper;
 
     @Override
-    public WorkExperienceResponse addWorkExperience(Long resumeId, Long candidateId, WorkExperienceRequest request) {
+    @Transactional
+    public List<WorkExperienceResponse> addWorkExperience(
+            Long resumeId,
+            Long candidateId,
+            List<WorkExperienceRequest> requests
+    ) {
         Resume resume = getOwnedResume(resumeId, candidateId);
 
-        boolean isCurrent = Boolean.TRUE.equals(request.getIsCurrent());
+        requests.forEach(request -> {
+            boolean isCurrent = Boolean.TRUE.equals(request.getIsCurrent());
 
-        validateDates(
-                request.getStartDate(),
-                isCurrent ? null : request.getEndDate()
-        );
+            validateDates(
+                    request.getStartDate(),
+                    isCurrent ? null : request.getEndDate()
+            );
+        });
 
-        WorkExperience workExperience =
-                workExperienceMapper.toEntity(request, resume);
+        List<WorkExperience> experiences = requests.stream()
+                .map(request -> workExperienceMapper.toEntity(request, resume))
+                .toList();
 
-        WorkExperience savedExperience =
-                workExperienceRepository.save(workExperience);
+        List<WorkExperience> savedExperiences =
+                workExperienceRepository.saveAll(experiences);
 
-        return workExperienceMapper.toResponse(savedExperience);
+        return savedExperiences.stream()
+                .map(workExperienceMapper::toResponse)
+                .toList();
     }
 
     @Override

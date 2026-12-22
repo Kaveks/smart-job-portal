@@ -7,10 +7,10 @@ import java.util.List;
 
 public interface ResumeSkillService {
 
-    ResumeSkillResponse addSkill(
+    List<ResumeSkillResponse> addSkills(
             Long resumeId,
             Long candidateId,
-            ResumeSkillRequest request
+            List<ResumeSkillRequest> requests
     );
 
     List<ResumeSkillResponse> getResumeSkills(

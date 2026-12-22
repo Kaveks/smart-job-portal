@@ -26,28 +26,34 @@ public class EducationServiceImpl implements EducationService {
     private final EducationRepository educationRepository;
     private final ResumeRepository resumeRepository;
     private final EducationMapper educationMapper;
-
     @Override
-    public EducationResponse addEducation(
+    @Transactional
+    public List<EducationResponse> addEducation(
             Long resumeId,
             Long candidateId,
-            EducationRequest request
+            List<EducationRequest> requests
     ) {
         Resume resume = getOwnedResume(resumeId, candidateId);
 
-        boolean isCurrent = Boolean.TRUE.equals(request.getIsCurrent());
+        requests.forEach(request -> {
+            boolean isCurrent = Boolean.TRUE.equals(request.getIsCurrent());
 
-        validateDates(
-                request.getStartDate(),
-                request.getEndDate(),
-                isCurrent
-        );
+            validateDates(
+                    request.getStartDate(),
+                    request.getEndDate(),
+                    isCurrent
+            );
+        });
 
-        Education education = educationMapper.toEntity(request, resume);
+        List<Education> educations = requests.stream()
+                .map(request -> educationMapper.toEntity(request, resume))
+                .toList();
 
-        Education savedEducation = educationRepository.save(education);
+        List<Education> savedEducations = educationRepository.saveAll(educations);
 
-        return educationMapper.toResponse(savedEducation);
+        return savedEducations.stream()
+                .map(educationMapper::toResponse)
+                .toList();
     }
 
     @Override

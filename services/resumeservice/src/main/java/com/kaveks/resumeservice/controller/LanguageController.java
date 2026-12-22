@@ -24,17 +24,17 @@ public class LanguageController {
     private final JwtRequestExtractor jwtRequestExtractor;
 
     @PostMapping("/resumes/{resumeId}/languages")
-    public ResponseEntity<LanguageResponse> addLanguage(
+    public ResponseEntity<List<LanguageResponse>> addLanguage(
             @PathVariable Long resumeId,
             @AuthenticationPrincipal Jwt jwt,
-            @Valid @RequestBody LanguageRequest request
+            @Valid @RequestBody List<@Valid LanguageRequest> requests
     ) {
         Long candidateId = jwtRequestExtractor.extractUserId(jwt);
 
-        LanguageResponse response = languageService.addLanguage(
+        List<LanguageResponse> response = languageService.addLanguage(
                 resumeId,
                 candidateId,
-                request
+                requests
         );
 
         return ResponseEntity

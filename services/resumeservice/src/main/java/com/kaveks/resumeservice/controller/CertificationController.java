@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
@@ -23,18 +24,18 @@ public class CertificationController {
     private final JwtRequestExtractor jwtRequestExtractor;
 
     @PostMapping("/resumes/{resumeId}/certifications")
-    public ResponseEntity<CertificationResponse> addCertification(
+    public ResponseEntity<List<CertificationResponse>> addCertification(
             @PathVariable Long resumeId,
-            @Valid @RequestBody CertificationRequest request,
-            Jwt jwt
+            @Valid @RequestBody List<@Valid CertificationRequest> requests,
+            @AuthenticationPrincipal Jwt jwt
     ) {
         Long candidateId = jwtRequestExtractor.extractUserId(jwt);
 
-        CertificationResponse response =
+        List<CertificationResponse> response =
                 certificationService.addCertification(
                         resumeId,
                         candidateId,
-                        request
+                        requests
                 );
 
         return ResponseEntity

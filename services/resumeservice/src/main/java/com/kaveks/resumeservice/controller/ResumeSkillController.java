@@ -24,17 +24,17 @@ public class ResumeSkillController {
     private final JwtRequestExtractor jwtRequestExtractor;
 
     @PostMapping("/resumes/{resumeId}/skills")
-    public ResponseEntity<ResumeSkillResponse> addSkill(
+    public ResponseEntity<List<ResumeSkillResponse>> addSkills(
             @PathVariable Long resumeId,
-            @Valid @RequestBody ResumeSkillRequest request,
+            @Valid @RequestBody List<@Valid ResumeSkillRequest> requests,
             @AuthenticationPrincipal Jwt jwt
     ) {
         Long candidateId = jwtRequestExtractor.extractUserId(jwt);
 
-        ResumeSkillResponse response = resumeSkillService.addSkill(
+        List<ResumeSkillResponse> response = resumeSkillService.addSkills(
                 resumeId,
                 candidateId,
-                request
+                requests
         );
 
         return ResponseEntity
