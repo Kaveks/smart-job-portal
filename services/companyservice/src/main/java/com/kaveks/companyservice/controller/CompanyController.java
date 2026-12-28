@@ -54,6 +54,7 @@ public class CompanyController {
 
     // get authenticated employer's companies
     @GetMapping("/my")
+    @AllowedRoles({UserRole.ROLE_EMPLOYER})
     public ResponseEntity<List<CompanyResponse>> getMyCompanies(
             @AuthenticationPrincipal Jwt jwt){
         Long ownerId = jwtRequestExtractor.extractUserId(jwt);
