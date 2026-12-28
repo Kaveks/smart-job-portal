@@ -4,8 +4,7 @@ package com.kaveks.commonweb.exception;
 import com.kaveks.commonlib.dto.job.DuplicateJobResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
@@ -33,11 +32,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
-
-    private static final Logger log =
-            LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     private static final URI PROBLEM_TYPE = URI.create("about:blank");
 
