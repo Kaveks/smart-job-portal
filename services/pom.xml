@@ -29,6 +29,7 @@
         <module>jobservice</module>
         <module>resumeservice</module>
         <module>applicationservice</module>
+        <module>preferenceservice</module>
     </modules>
 
 </project>
