@@ -25,7 +25,7 @@ public class ResumeResponse {
     private Integer completionScore;
     private ResumeTemplate template;
     private ResumeVisibility visibility;
-    private boolean isDefault;
+    private Boolean isDefault;
     private PersonalInfoResponse personalInfo;
     private String summary;
 

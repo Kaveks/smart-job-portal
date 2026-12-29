@@ -1,13 +1,15 @@
 package com.kaveks.commonlib.dto.resume;
 
 import com.kaveks.commonlib.domain.resume.SkillProficiency;
-import lombok.Builder;
-import lombok.Getter;
+import lombok.*;
 
 import java.time.LocalDateTime;
 
 @Getter
+@Setter
 @Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class ResumeSkillResponse {
 
     private Long id;
