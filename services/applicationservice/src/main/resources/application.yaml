@@ -38,8 +38,14 @@ spring:
 # JWT Security Configuration
 app:
   services:
-  #    company:
-  #      base-url: ${COMPANY_SERVICE_URL:http://localhost:8082}
+    job:
+      base-url: ${JOB_SERVICE_URL:http://localhost:8083}
+    company:
+        base-url: ${COMPANY_SERVICE_URL:http://localhost:8082}
+    user:
+        base-url: ${USER_SERVICE_URL:http://localhost:8081}
+    resume:
+        base-url: ${RESUME_SERVICE_URL:http://localhost:8084}
   security:
     public-endpoints:
       - /api/v1/auth/signup
