@@ -5,7 +5,6 @@ import com.kaveks.applicationservice.payload.ApplicationRequest;
 import com.kaveks.applicationservice.payload.ApplicationWithdraw;
 import com.kaveks.applicationservice.payload.CompanyApplicationFilterRequest;
 import com.kaveks.applicationservice.service.ApplicationService;
-import com.kaveks.commonlib.domain.jobapplication.AiShortlistStatus;
 import com.kaveks.commonlib.domain.jobapplication.ApplicationStatus;
 import com.kaveks.commonlib.domain.user.UserRole;
 import com.kaveks.commonlib.dto.jobapplication.ApplicationResponse;
@@ -19,8 +18,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
-
-import java.math.BigDecimal;
 
 @RestController
 @RequestMapping("/api/v1/applications")

@@ -6,13 +6,16 @@ import com.kaveks.applicationservice.client.ResumeServiceClient;
 import com.kaveks.applicationservice.client.UserServiceClient;
 import com.kaveks.applicationservice.mapper.ApplicationMapper;
 import com.kaveks.applicationservice.model.Application;
+import com.kaveks.applicationservice.model.ApplicationNote;
 import com.kaveks.applicationservice.payload.ApplicationRequest;
 import com.kaveks.applicationservice.payload.ApplicationWithdraw;
 import com.kaveks.applicationservice.payload.CompanyApplicationFilterRequest;
+import com.kaveks.applicationservice.repository.ApplicationNoteRepository;
 import com.kaveks.applicationservice.repository.ApplicationRepository;
 import com.kaveks.applicationservice.service.ApplicationService;
 import com.kaveks.applicationservice.specification.ApplicationSpecification;
 import com.kaveks.commonlib.domain.jobapplication.ApplicationStatus;
+import com.kaveks.commonlib.domain.user.UserRole;
 import com.kaveks.commonlib.dto.job.JobResponse;
 import com.kaveks.commonlib.dto.jobapplication.ApplicationResponse;
 import com.kaveks.commonlib.dto.resume.ResumeResponse;
@@ -44,6 +47,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     private final CompanyServiceClient companyServiceClient;
     private final UserServiceClient userServiceClient;
     private final ResumeServiceClient resumeServiceClient;
+    private final ApplicationNoteRepository applicationNoteRepository;
 
     private final JwtRequestExtractor jwtRequestExtractor;
     @Override
@@ -116,21 +120,24 @@ public class ApplicationServiceImpl implements ApplicationService {
         );
 
         Application savedApplication = applicationRepository.save(application);
-
         // TODO : Implement Ai screening on a background thread
 
         return applicationMapper.toResponse(
                 savedApplication,
                 candidate,
                 job,
-                company
+                company,
+                List.of()
+
         );
     }
 
     @Override
     @Transactional(readOnly = true)
-    public ApplicationResponse getApplicationById(Long applicationId, Jwt jwt) {
-
+    public ApplicationResponse getApplicationById(
+            Long applicationId,
+            Jwt jwt
+    ) {
         Long userId = jwtRequestExtractor.extractUserId(jwt);
 
         Application application = applicationRepository.findById(applicationId)
@@ -139,18 +146,47 @@ public class ApplicationServiceImpl implements ApplicationService {
                         "Application not found"
                 ));
 
-        boolean isCandidate = application.getCandidateId().equals(userId);
-        boolean isEmployer = application.getEmployerId().equals(userId);
+        List<String> roles = jwt.getClaimAsStringList("roles");
 
-        if (!isCandidate && !isEmployer) {
+        if (roles == null || roles.isEmpty()) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
-                    "You are not authorized to view this application"
+                    "User role could not be determined"
             );
         }
 
-        return buildApplicationResponse(application,jwt);
+        // Job seeker: can only access their own applications.
+        if (roles.contains(UserRole.ROLE_JOB_SEEKER.name())) {
+
+            if (!application.getCandidateId().equals(userId)) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "You are not authorized to view this application"
+                );
+            }
+
+            // Employer: can only access applications submitted to their companies.
+        } else if (roles.contains(UserRole.ROLE_EMPLOYER.name())) {
+
+            CompanyResponse company =
+                    companyServiceClient.getCompanyById(
+                            application.getCompanyId(),
+                            jwt
+                    );
+
+            verifyEmployerOwnership(company, userId);
+
+        } else {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "You are not authorized to view applications"
+            );
+        }
+
+        return buildApplicationResponse(application, jwt);
     }
+
+
     @Override
     @Transactional(readOnly = true)
     public Page<ApplicationResponse> getMyApplications(
@@ -230,7 +266,6 @@ public class ApplicationServiceImpl implements ApplicationService {
     @Override
     public ApplicationResponse updateApplication(Long applicationId, Jwt jwt, ApplicationRequest request) {
         Long candidateId = jwtRequestExtractor.extractUserId(jwt);
-        String accessToken = jwt.getTokenValue();
 
         Application application = applicationRepository
                 .findByIdAndCandidateId(applicationId, candidateId)
@@ -407,11 +442,13 @@ public class ApplicationServiceImpl implements ApplicationService {
         CompanyResponse company =
                 companyServiceClient.getCompanyById(application.getCompanyId(),jwt);
 
+        List<ApplicationNote> notes =getNotes(application.getId());
         return applicationMapper.toResponse(
                 application,
                 candidate,
                 job,
-                company
+                company,
+                notes
         );
     }
 
@@ -434,5 +471,9 @@ public class ApplicationServiceImpl implements ApplicationService {
         }
 
         return Sort.by(direction, "aiScore");
+    }
+    private List<ApplicationNote> getNotes(Long applicationId) {
+        return applicationNoteRepository
+                .findByApplication_IdOrderByCreatedAtAsc(applicationId);
     }
 }
