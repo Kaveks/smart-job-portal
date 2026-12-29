@@ -1,15 +1,23 @@
 package com.kaveks.applicationservice.mapper;
 
 import com.kaveks.applicationservice.model.Application;
+import com.kaveks.applicationservice.model.ApplicationNote;
 import com.kaveks.applicationservice.payload.ApplicationRequest;
 import com.kaveks.commonlib.dto.company.CompanyResponse;
 import com.kaveks.commonlib.dto.job.JobResponse;
+import com.kaveks.commonlib.dto.jobapplication.ApplicationNoteResponse;
 import com.kaveks.commonlib.dto.jobapplication.ApplicationResponse;
 import com.kaveks.commonlib.dto.user.UserResponse;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
+
 @Component
+@RequiredArgsConstructor
 public class ApplicationMapper {
+
+    private final ApplicationNoteMapper applicationNoteMapper;
 
     public Application toEntity(
             ApplicationRequest request,
@@ -33,12 +41,12 @@ public class ApplicationMapper {
                 .build();
     }
 
-    public Application updateEntity(
+    public void updateEntity(
             Application existing,
             ApplicationRequest request
     ) {
         if (existing == null || request == null) {
-            return existing;
+            return;
         }
 
         if (request.getResumeId() != null) {
@@ -56,19 +64,24 @@ public class ApplicationMapper {
         if (request.getAvailableFrom() != null) {
             existing.setAvailableFrom(request.getAvailableFrom());
         }
-
-        return existing;
     }
 
     public ApplicationResponse toResponse(
             Application application,
             UserResponse candidate,
             JobResponse job,
-            CompanyResponse company
+            CompanyResponse company,
+            List<ApplicationNote> notes
     ) {
         if (application == null) {
             return null;
         }
+
+        List<ApplicationNoteResponse> noteResponses = notes == null
+                ? List.of()
+                : notes.stream()
+                .map(applicationNoteMapper::toResponse)
+                .toList();
 
         return ApplicationResponse.builder()
                 .id(application.getId())
@@ -82,6 +95,7 @@ public class ApplicationMapper {
                 .expectedSalary(application.getExpectedSalary())
                 .availableFrom(application.getAvailableFrom())
                 .isStarred(application.getIsStarred())
+                .notes(noteResponses)
                 .withdrawnAt(application.getWithdrawnAt())
                 .withdrawnReason(application.getWithdrawnReason())
                 .appliedAt(application.getAppliedAt())
