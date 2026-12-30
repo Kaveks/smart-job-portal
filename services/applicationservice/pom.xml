@@ -10,7 +10,7 @@
 	</parent>
 	<artifactId>applicationservice</artifactId>
 	<name>applicationservice</name>
-	<description>Service for managing jon applications</description>
+	<description>Service for managing job applications</description>
 
 	<dependencies>
 		<!-- Internal Shared Common Library -->
