@@ -1,215 +1,143 @@
 # Smart Job Portal
 
-Smart Job Portal is an evolving AI-powered job-search and recruitment platform built as a Maven multi-module, microservice-oriented system.
-
-The repository currently contains four business services, shared libraries, and Spring Cloud dependencies prepared for future discovery and configuration infrastructure. The architecture is being extended toward an API gateway, event-driven communication, Redis caching, a React 19 frontend, and AI features that remain independent of any one model or provider.
+Smart Job Portal is a Maven multi-module Spring Boot project for a job-search and recruitment platform. The repository contains shared libraries and several independently configurable business microservices backed by PostgreSQL.
 
 ## Project Status
 
-| Area | Status |
-|---|---|
-| User authentication and user management | Implemented |
-| Company management | Implemented |
-| Job, category, skill, tag, and search management | Implemented |
-| Resume and resume-section management | Implemented |
-| Application service | Planned |
-| Preference service | Planned |
-| AI service and MCP integration | Planned |
-| Notification service | Planned |
-| API gateway | Planned |
-| Config and discovery infrastructure | Dependency/configuration support present; servers not yet included |
-| Kafka | Planned |
-| Redis | Planned |
-| React 19 frontend | Planned |
+| Area                                       | Status                                                                                            |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| User authentication and management         | Implemented                                                                                       |
+| Company profiles and administration        | Implemented                                                                                       |
+| Jobs, categories, skills, tags, and search | Implemented                                                                                       |
+| Resumes and resume sections                | Implemented                                                                                       |
+| Job applications and application notes     | Implemented                                                                                       |
+| Preference service                         | Module and basic home endpoint only; no preference domain implemented                             |
+| Spring Cloud infrastructure modules        | `cloud` is an empty Maven aggregator; no gateway, config, or discovery server modules are present |
+| Redis and Kafka                            | Not implemented; only reserved environment placeholders exist                                     |
+| React frontend                             | Not present                                                                                       |
+| AI and MCP services                        | Not implemented; Spring AI BOM is managed in the parent POM only                                  |
 
-## Current Architecture
+## Architecture
 
 ```mermaid
 flowchart LR
-    UI[React 19 - planned]
-    GW[API Gateway - planned]
-
     USER[User Service :8081]
     COMPANY[Company Service :8082]
     JOB[Job Service :8083]
     RESUME[Resume Service :8084]
+    APP[Application Service :8085]
+    PREF[Preference Service :8086]
 
-    APP[Application Service :8085 - planned]
-    PREF[Preference Service :8086 - planned]
-    AI[AI Service :8087 - planned]
-    NOTIFY[Notification Service :8088 - planned]
+    USERDB[(smart_job_user)]
+    COMPANYDB[(smart_job_company)]
+    JOBDB[(smart_job_job)]
+    RESUMEDB[(smart_job_resume)]
+    APPDB[(smart_job_application)]
 
-    PG[(PostgreSQL databases)]
-    REDIS[(Redis - planned)]
-    KAFKA[Apache Kafka - planned]
+    USER --> USERDB
+    COMPANY --> COMPANYDB
+    JOB --> JOBDB
+    RESUME --> RESUMEDB
+    APP --> APPDB
 
-    UI --> GW
-    GW --> USER
-    GW --> COMPANY
-    GW --> JOB
-    GW --> RESUME
-
-    USER --> PG
-    COMPANY --> PG
-    JOB --> PG
-    RESUME --> PG
-
-    KAFKA -.-> APP
-    KAFKA -.-> PREF
-    KAFKA -.-> AI
-    KAFKA -.-> NOTIFY
-    REDIS -.-> JOB
-    REDIS -.-> AI
+    JOB -->|REST /ownership and /eligibility| COMPANY
+    APP -->|REST| USER
+    APP -->|REST| COMPANY
+    APP -->|REST| JOB
+    APP -->|REST| RESUME
 ```
 
-The database strategy follows database-per-service isolation: each service uses its own pre-created PostgreSQL database instead of sharing one database.
+The implemented services use separate PostgreSQL databases. Synchronization between services is currently through Spring `RestClient`; discovery and message brokers are not configured.
 
 ## Technology Stack
 
-### Backend
-
 - Java 25
 - Spring Boot 4.1.2
-- Spring Cloud 2025.1.4
+- Spring Cloud dependency management 2025.1.4
 - Spring Data JPA and Hibernate
+- Spring MVC / Spring Web MVC
 - Spring Security and OAuth2 Resource Server
-- Spring Cloud Config Client and Netflix Eureka Client dependencies
-- Spring AI BOM 2.0.2 as a foundation for provider-agnostic AI integrations
-- JJWT 0.13.0
+- JJWT 0.13.0 with RSA public-key validation
+- PostgreSQL JDBC
 - Lombok
+- Jakarta Bean Validation
 - Maven multi-module build
+- Spring Boot Actuator
+- dotenv-java 3.2.0
 
-### Data and Infrastructure
-
-- PostgreSQL, with a separate database per service
-- Docker for local PostgreSQL infrastructure
-- Redis for planned caching and short-lived state
-- Apache Kafka for planned asynchronous domain events
-- Spring Cloud Gateway for the planned entry-point service
-- Eureka and Config Server for planned service discovery and central configuration
-- Docker and Docker Compose for future service containerization
-
-### Frontend and AI
-
-- React 19 frontend planned
-- AI capabilities planned behind provider-independent service interfaces
-- MCP-compatible tools planned to work across supported AI providers rather than being coupled to one model vendor
-
-## Repository Structure
-
-```text
-.
-├── pom.xml                  # Parent build and dependency management
-├── .env.example             # Local environment variable template
-├── cloud/                   # Config server, discovery, and gateway modules
-├── common-lib/              # Shared DTOs, domain enums, and common types
-├── common-web/              # Security auto-config and global exception handling
-└── services/
-    ├── pom.xml              # Business-service module aggregator
-    ├── userservice/         # Authentication and user management - :8081
-    ├── companyservice/      # Company profiles and administration - :8082
-    ├── jobservice/         # Jobs, categories, skills, tags, and search - :8083
-    └── resumeservice/       # Resumes and resume sections - :8084
-```
-
-## Current Modules
-
-### User Service
-
-- Port: `8081`
-- Database: `smart_job_user`
-- Responsibilities:
-  - Signup and login
-  - BCrypt password handling
-  - RSA-signed JWT access tokens
-  - User lookup and profile updates
-  - User activation and suspension
-
-### Company Service
-
-- Port: `8082`
-- Database: `smart_job_company`
-- Responsibilities:
-  - Company creation and profile management
-  - Ownership checks
-  - Verification, suspension, and deactivation
-  - Company eligibility and status operations
-
-### Job Service
-
-- Port: `8083`
-- Database: `smart_job_job`
-- Responsibilities:
-  - Job CRUD and status updates
-  - Job searching and filtering
-  - Job categories
-  - Job skills and tags
-  - Duplicate detection
-  - Company-service integration through Spring `RestClient`
-
-### Resume Service
-
-- Port: `8084`
-- Database: `smart_job_resume`
-- Responsibilities:
-  - Resume creation and default-resume management
-  - Personal information and summaries
-  - Education, work experience, and projects
-  - Skills, languages, certifications, and awards
-
-### Planned Services
-
-| Service | Port | Database | Intended responsibility |
-|---|---:|---|---|
-| Application Service | `8085` | `smart_job_application` | Job applications, application status, and history |
-| Preference Service | `8086` | `smart_job_preference` | Candidate, recruiter, search, and notification preferences |
-| AI Service | `8087` | `smart_job_ai` | Matching, resume feedback, generation, and MCP tools |
-| Notification Service | `8088` | `smart_job_notification` | Email, in-app, and asynchronous notifications |
-
-These services and Kafka/Redis integrations are planned; the ports and databases are reserved in `.env.example` but should not be assumed to exist until their modules are implemented.
-
-## Shared Modules
-
-### `common-lib`
-
-Contains shared DTOs, request/response models, and domain enums used across service boundaries. Examples include user roles and statuses, company metadata, job types and work modes, resume templates, and resume proficiency values.
-
-### `common-web`
-
-Provides shared HTTP and security behavior, including:
-
-- JWT public-key loading and decoding
-- Role-based authorization support
-- Security auto-configuration
-- JWT authentication and access-denied handlers
-- Global exception and REST error handling
-
-## API Surface
-
-The services expose versioned REST endpoints under `/api/v1`.
-
-Examples:
-
-| Service | Example endpoints |
-|---|---|
-| User | `/api/v1/auth/signup`, `/api/v1/auth/login`, `/api/v1/users` |
-| Company | `/api/v1/companies` |
-| Job | `/api/v1/jobs`, `/api/v1/jobs/search`, `/api/v1/job-categories`, `/api/v1/skills`, `/api/v1/job-tags` |
-| Resume | `/api/v1/resumes`, `/api/v1/resumes/{resumeId}/education`, `/api/v1/resumes/{resumeId}/projects` |
-
-Endpoint implementations and authorization rules remain the source of truth. APIs may change while the project is under active development.
+Spring AI 2.0.2 is declared in the parent dependency-management section, but no Spring AI dependency or AI service implementation is present.
 
 ## Prerequisites
 
 - JDK 25
-- Maven 3.9+
-- Docker and Docker Compose
-- PostgreSQL databases reachable through Docker or locally
+- Maven 3.9 or newer
+- PostgreSQL 16 or compatible
 - Git
+- Docker is optional; the project does not include a Docker Compose file
 
-## PostgreSQL Setup
+## Complete Project Structure
 
-PostgreSQL is currently expected to run separately, commonly through Docker. A database is pre-created for each service, rather than all services sharing a database:
+```text
+.
+├── pom.xml                         # Root parent, modules, and dependency management
+├── README.md
+├── .env.example                   # Local environment-variable template
+├── docs/
+│   └── API.md                    # Complete implemented REST API reference
+├── cloud/
+│   └── pom.xml                    # Empty Spring Cloud infrastructure aggregator
+├── common-lib/
+│   ├── pom.xml
+│   └── src/main/java/com/kaveks/commonlib/
+│       ├── domain/                # User, company, job, resume, and application enums
+│       └── dto/                   # Shared request and response models
+├── common-web/
+│   ├── pom.xml
+│   ├── src/main/java/com/kaveks/commonweb/
+│   │   ├── security/              # JWT, public-key, role, and handler configuration
+│   │   ├── exception/             # Global and downstream exception handling
+│   │   └── http/                  # Shared HTTP/RestClient support
+│   └── src/main/resources/META-INF/spring/
+└── services/
+    ├── pom.xml                    # Business-service aggregator
+    ├── userservice/               # com.kaveks.userservice
+    ├── companyservice/            # com.kaveks.companyservice
+    ├── jobservice/                # com.kaveks.jobservice
+    ├── resumeservice/             # com.kaveks.resumeservice
+    ├── applicationservice/        # com.kaveks.applicationservice
+    └── preferenceservice/         # com.kaveks.preferenceservice; currently a stub
+```
+
+## Microservices
+
+| Module               | Package                         |   Port | Database                                                                                            | Responsibility                                                                                                        |
+| -------------------- | ------------------------------- | -----: | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `userservice`        | `com.kaveks.userservice`        | `8081` | `smart_job_user`                                                                                    | Signup, login, JWT issuance, profile management, activation and suspension                                            |
+| `companyservice`     | `com.kaveks.companyservice`     | `8082` | `smart_job_company`                                                                                 | Company CRUD, ownership checks, eligibility, verification, suspension and deletion                                    |
+| `jobservice`         | `com.kaveks.jobservice`         | `8083` | `smart_job_job`                                                                                     | Jobs, categories, skills, tags, filtering/search, and company validation                                              |
+| `resumeservice`      | `com.kaveks.resumeservice`      | `8084` | `smart_job_resume`                                                                                  | Resumes and personal-info, summary, education, experience, project, skill, language, certification and award sections |
+| `applicationservice` | `com.kaveks.applicationservice` | `8085` | `smart_job_application`                                                                             | Candidate applications, company views, status updates, withdrawals, starring and employer notes                       |
+| `preferenceservice`  | `com.kaveks.preferenceservice`  | `8086` | Configured in code as `smart_job_application` in YAML, but preference implementation is not present | Spring Boot module with a basic `/preferences` text response only                                                     |
+
+### Shared modules
+
+- `common-lib`: shared domain enums and DTOs under `com.kaveks.commonlib`; it does not contain a running application.
+- `common-web`: shared Spring Security, JWT decoding, role authorization, REST and exception handling under `com.kaveks.commonweb`.
+
+## Database Configuration
+
+Each service uses PostgreSQL through Spring Data JPA. The configured defaults are:
+
+| Service     | Default JDBC URL                                                                  |
+| ----------- | --------------------------------------------------------------------------------- |
+| User        | `jdbc:postgresql://localhost:5432/smart_job_user`                                 |
+| Company     | `jdbc:postgresql://localhost:5432/smart_job_company`                              |
+| Job         | `jdbc:postgresql://localhost:5432/smart_job_job`                                  |
+| Resume      | `jdbc:postgresql://localhost:5432/smart_job_resume`                               |
+| Application | `jdbc:postgresql://localhost:5432/smart_job_application`                          |
+| Preference  | YAML currently points to `jdbc:postgresql://localhost:5432/smart_job_application` |
+
+Create at least the databases used by the services you start:
 
 ```sql
 CREATE DATABASE smart_job_user;
@@ -217,14 +145,9 @@ CREATE DATABASE smart_job_company;
 CREATE DATABASE smart_job_job;
 CREATE DATABASE smart_job_resume;
 CREATE DATABASE smart_job_application;
-CREATE DATABASE smart_job_preference;
-CREATE DATABASE smart_job_ai;
-CREATE DATABASE smart_job_notification;
 ```
 
-The application, preference, AI, and notification databases are reserved for planned services. They do not need to be created until the corresponding modules are implemented unless Docker initialization or future Compose configuration requires them in advance.
-
-Example Docker container setup:
+Example local PostgreSQL container:
 
 ```bash
 docker run --name smart-job-postgres \
@@ -234,69 +157,124 @@ docker run --name smart-job-postgres \
   -d postgres:16
 ```
 
-After changing `DB_USERNAME` or `DB_PASSWORD` in `.env`, use matching PostgreSQL container credentials. Create each required database inside the running container:
+Hibernate defaults to `validate` in each service YAML unless `JPA_DDL_AUTO` is supplied. The template suggests `update` for local development, but a migration strategy is not present. Use `update` only for disposable/local databases.
 
-```bash
-docker exec -it smart-job-postgres psql -U smartjobs -d postgres
-```
+Unknown JSON properties are rejected because each service sets `spring.jackson.deserialization.fail-on-unknown-properties=true`.
 
-The Docker container is infrastructure only. Databases must be initialized separately unless a future Docker Compose or initialization script creates them automatically.
+## Environment Variables
 
-## Environment Configuration
-
-Copy `.env.example` to `.env`:
+Copy the template:
 
 ```bash
 cp .env.example .env
 ```
 
-Update `DB_PASSWORD`, key paths, and provider credentials before running the project. The root `.env` is ignored by Git.
+The application entry points load `.env` from the current directory using dotenv-java. Environment variables and JVM system properties take precedence over matching `.env` values.
 
-The current services load a local `.env` file from the process working directory and expose its values as JVM properties. Environment variables supplied by the operating system or deployment platform take precedence over file values.
+### Shared variables
 
-### Active Backend Variables
+| Variable               | Purpose                                                                                   |
+| ---------------------- | ----------------------------------------------------------------------------------------- |
+| `DB_USERNAME`          | PostgreSQL username                                                                       |
+| `DB_PASSWORD`          | PostgreSQL password                                                                       |
+| `JPA_DDL_AUTO`         | Hibernate DDL mode, for example `validate` or `update`                                    |
+| `JWT_KEY_DIRECTORY`    | RSA key directory used by the user service; default `${user.home}/.smart-job-portal/keys` |
+| `JWT_PRIVATE_KEY_PATH` | Optional private RSA key path                                                             |
+| `JWT_PUBLIC_KEY_PATH`  | Public RSA key path used by all services that validate JWTs                               |
 
-- `APP_ENV`: deployment/local environment label
-- `DB_USERNAME` and `DB_PASSWORD`: shared PostgreSQL credentials currently consumed by the implemented services
-- `DB_HOST` and `DB_PORT`: Docker/local PostgreSQL template values for future central connection configuration
-- `JPA_DDL_AUTO`: Hibernate schema behavior; use `update` locally and migration tooling in production
-- `USER_DB_URL`, `COMPANY_DB_URL`, `JOB_DB_URL`, and `RESUME_DB_URL`: implemented service database URLs
-- `USER_SERVICE_PORT`, `COMPANY_SERVICE_PORT`, `JOB_SERVICE_PORT`, and `RESUME_SERVICE_PORT`: implemented HTTP ports
-- `COMPANY_SERVICE_URL`: synchronous company-service base URL used by the job service
-- `JWT_KEY_DIRECTORY`, `JWT_PRIVATE_KEY_PATH`, and `JWT_PUBLIC_KEY_PATH`: RSA key storage and overrides
-- `CONFIG_SERVER_URL` and `EUREKA_SERVER_URL`: reserved Spring Cloud infrastructure URLs
+### Implemented service variables
 
-### Planned Infrastructure Variables
+| Variable               | Default or role                                      |
+| ---------------------- | ---------------------------------------------------- |
+| `USER_SERVICE_PORT`    | `8081`                                               |
+| `USER_DB_URL`          | `jdbc:postgresql://localhost:5432/smart_job_user`    |
+| `COMPANY_SERVICE_PORT` | `8082`                                               |
+| `COMPANY_DB_URL`       | `jdbc:postgresql://localhost:5432/smart_job_company` |
+| `JOB_SERVICE_PORT`     | `8083`                                               |
+| `JOB_DB_URL`           | `jdbc:postgresql://localhost:5432/smart_job_job`     |
+| `COMPANY_SERVICE_URL`  | `http://localhost:8082`; used by the job service     |
+| `RESUME_SERVICE_PORT`  | `8084`                                               |
+| `RESUME_DB_URL`        | `jdbc:postgresql://localhost:5432/smart_job_resume`  |
 
-The following variables are templates for modules that are not currently running:
+The application and preference entry points have additional names not fully aligned with `.env.example`:
 
-- `APPLICATION_*`, `PREFERENCE_*`, `AI_*`, and `NOTIFICATION_*`: planned service ports and databases
-- `REDIS_HOST`, `REDIS_PORT`, and `REDIS_PASSWORD`: planned Redis connection settings
-- `KAFKA_BOOTSTRAP_SERVERS`: planned Apache Kafka brokers
-- `GATEWAY_PORT`: planned Spring Cloud Gateway listener
-- `FRONTEND_PORT` and `FRONTEND_ORIGIN`: planned React 19 client settings
-- `AI_PROVIDER`, `AI_API_BASE_URL`, `AI_API_KEY`, and `AI_MODEL`: provider-neutral AI placeholders
-- `MCP_ENABLED` and `MCP_SERVER_URL`: planned MCP integration settings
+- Application YAML reads `APPLICATIONS_SERVICE_PORT` and `APPLICATIONS_DB_URL`, while `.env.example` defines `APPLICATION_SERVICE_PORT` and `APPLICATION_DB_URL`.
+- Preference YAML reads `PREFERENCE_SERVICE_PORT`, `PREFERENCE_DB_URL`, and service URLs, but it currently uses `smart_job_application` as its fallback database URL.
 
-No application should depend on these planned variables until the corresponding module and dependency are implemented.
+### Reserved placeholders
 
-Never commit real passwords, private keys, provider credentials, or production tokens. Use `.env.example` for non-secret templates and an external secret manager for deployments.
+`.env.example` also contains placeholders for unimplemented Redis, Kafka, API gateway, Eureka, Config Server, AI, MCP, notification, frontend, application, and preference infrastructure. They do not enable corresponding runtime behavior.
 
-## Building the Project
+Do not commit `.env`, private keys, passwords, or real provider credentials.
 
-From the repository root:
+## Authentication and Authorization
+
+### Authentication
+
+- `POST /api/v1/auth/signup` and `POST /api/v1/auth/login` are configured as public endpoints.
+- Passwords are encoded with BCrypt.
+- Signup does not allow public creation of `ROLE_ADMIN` accounts.
+- The user service generates an RSA key pair or loads existing PEM keys from `JWT_PRIVATE_KEY_PATH` and `JWT_PUBLIC_KEY_PATH`.
+- Access tokens are signed with RS256 and contain:
+  - `sub`: numeric user ID
+  - `roles`: a list containing the user's single role
+  - `iss`: `smart-job-portal`
+  - `iat` and `exp`
+- The configured access-token lifetime is 15 minutes.
+- Other services validate tokens with the shared RSA public key.
+- A JWT authority converter reads the `roles` claim without adding a `ROLE_` prefix.
+
+### Roles
+
+- `ROLE_ADMIN`
+- `ROLE_EMPLOYER`
+- `ROLE_JOB_SEEKER`
+
+`@AllowedRoles` provides method-level or class-level role checks. Signup and login are the only explicitly public endpoints in the shared security configuration. The remaining endpoints require a valid JWT unless a future service-specific security configuration changes that chain.
+
+## API Endpoints
+
+The complete implemented API reference is maintained in [docs/API.md](docs/API.md).
+
+## Inter-service Communication
+
+- Job service calls company service `GET /api/v1/companies/{id}/ownership` and `GET /api/v1/companies/{id}/eligibility` with Spring `RestClient`.
+- Application service calls user, company, job, and resume services through dedicated `RestClient` beans.
+- Application service calls:
+  - `/api/v1/users/{id}`
+  - `/api/v1/companies/my` and `/api/v1/companies/{id}`
+  - `/api/v1/jobs/{id}`
+  - `/api/v1/resumes/{id}`
+- Eureka discovery is disabled in the service YAML files and no discovery server module exists.
+- No Kafka producer/consumer or Redis integration is implemented.
+
+## Building and Testing
+
+Build the full Maven reactor:
 
 ```bash
 mvn clean install
 ```
 
-Build without running tests:
+Package without tests:
 
 ```bash
 mvn clean package -DskipTests
 ```
 
-Build only one service and its required modules:
+Run tests:
+
+```bash
+mvn test
+```
+
+Test one module:
+
+```bash
+mvn -pl services/userservice test
+```
+
+Build a service with its required modules:
 
 ```bash
 mvn -pl services/jobservice -am clean package -DskipTests
@@ -304,119 +282,38 @@ mvn -pl services/jobservice -am clean package -DskipTests
 
 ## Running the Services
 
-Run from the repository root so dotenv can resolve the root `.env` file.
-
-### User Service
+Run commands from the repository root so dotenv can read the root `.env`.
 
 ```bash
 mvn -pl services/userservice -am spring-boot:run
-```
-
-`http://localhost:8081`
-
-### Company Service
-
-```bash
 mvn -pl services/companyservice -am spring-boot:run
-```
-
-`http://localhost:8082`
-
-### Job Service
-
-```bash
 mvn -pl services/jobservice -am spring-boot:run
-```
-
-`http://localhost:8083`
-
-### Resume Service
-
-```bash
 mvn -pl services/resumeservice -am spring-boot:run
+mvn -pl services/applicationservice -am spring-boot:run
+mvn -pl services/preferenceservice -am spring-boot:run
 ```
 
-`http://localhost:8084`
+Run each in a separate terminal. Default URLs:
 
-Actuator health endpoints are configured with access at:
+- User: `http://localhost:8081`
+- Company: `http://localhost:8082`
+- Job: `http://localhost:8083`
+- Resume: `http://localhost:8084`
+- Application: `http://localhost:8085`
+- Preference: `http://localhost:8086`
 
-```text
-/actuator/health
-/actuator/health/liveness
-/actuator/health/readiness
-```
+For application and preference, verify the YAML variable names and database configuration above before relying on `.env.example` values.
 
-## Security Model
+The user, company, job, resume, application, and preference YAML files contain Actuator configuration, but only `userservice` declares `spring-boot-starter-actuator` in its POM. Therefore, health and probe endpoints are reliably documented only for the user service:
 
-- Signup and login are exposed without authentication.
-- Protected API endpoints validate RSA JWT access tokens.
-- Services use the shared public key configured by `JWT_PUBLIC_KEY_PATH`.
-- The user service generates or loads RSA key material and issues short-lived access tokens.
-- Role authorization is supported through shared Spring Security configuration and `@AllowedRoles`.
-- Unknown JSON properties are rejected in the current service configuration.
+- `/actuator/health`
+- `/actuator/health/liveness`
+- `/actuator/health/readiness`
+- `/actuator/info`
 
-Production deployments should externalize private keys, rotate JWT keys, configure HTTPS, restrict CORS, and use a secret store rather than a local `.env` file.
+## Setup Notes
 
-## Planned Microservice Integration
-
-Future infrastructure work should introduce:
-
-- Spring Cloud API Gateway for routing and cross-cutting concerns
-- Eureka discovery for dynamic service lookup
-- Spring Cloud Config for environment-specific configuration
-- Kafka producers and consumers for service events
-- Redis-backed caching and throttling
-- React 19 API clients and role-based UI flows
-- AI service interfaces using Spring AI BOM support
-- AI-provider adapters that are interchangeable through configuration
-- MCP tool registration and authorization for AI-enabled operations
-- Notification delivery driven by application and preference events
-
-Kafka and Redis are architectural targets, not current runtime dependencies. The AI integration should remain provider-agnostic so OpenAI-compatible, local, Azure, or other model providers can be selected without rewriting domain services.
-
-## Development Guidelines
-
-- Keep service data ownership isolated by database.
-- Add shared contracts to `common-lib` only when they are stable across services.
-- Keep security, exception handling, and repeated web behavior in `common-web`.
-- Use REST `RestClient` for current synchronous service calls; migrate cross-service behavior to domain events where eventual consistency is acceptable.
-- Preserve `/api/v1` versioning during public API changes.
-- Validate request bodies and expose consistent error responses.
-- Do not add direct dependencies between business databases.
-- Use `update` only for local development; use migration tooling for managed environments.
-- Keep Docker infrastructure and service startup instructions in this README or Compose files as they are added.
-
-## Testing
-
-Run all tests from the repository root:
-
-```bash
-mvn test
-```
-
-Run tests for one module:
-
-```bash
-mvn -pl services/userservice test
-```
-
-## Roadmap
-
-1. Add Application and Preference services.
-2. Add Config Server and Eureka Server modules.
-3. Add API Gateway and route existing services through it.
-4. Add Docker Compose for PostgreSQL, Redis, Kafka, and all application services.
-5. Add notification and application-event workflows.
-6. Add Redis caching and rate limiting.
-7. Add Kafka-based domain event contracts and consumer support.
-8. Add the React 19 frontend.
-9. Add AI matching and resume-assistance services.
-10. Add provider-independent MCP tools and AI-provider adapters.
-
-## Contributing
-
-1. Create a focused feature branch.
-2. Keep changes isolated to the affected service and shared modules.
-3. Run module tests and the full Maven build before opening a merge request.
-4. Document new environment variables and database requirements.
-5. Update this README whenever a service or infrastructure component moves from planned to implemented.
+1. Create the PostgreSQL databases needed by the services you plan to run.
+2. Copy `.env.example` to `.env` and replace `DB_PASSWORD` and key paths.
+3. Start PostgreSQL and ensure `DB_USERNAME`, `DB_PASSWORD`, and the selected database URLs are available.
+4. Start the user service first if JWT keys must be generated before
